@@ -4,7 +4,9 @@
   "type": "module",
   "scripts": {
     "dev": "tsx watch src/index.ts",
-    "build": "tsc",
+    "build:server": "tsc",
+    "build:client": "cd ../everafter-client && npm install && npm run build && mkdir -p ../everafter-server/client && cp -r dist/* ../everafter-server/client/",
+    "build": "npm run build:server && npm run build:client",
     "start": "node dist/index.js",
     "test": "tsx --test src/tests/*.test.ts"
   },

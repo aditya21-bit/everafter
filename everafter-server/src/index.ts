@@ -5,6 +5,8 @@ import session from "express-session";
 import MongoStore from "connect-mongo";
 import rateLimit from "express-rate-limit";
 import mongoose from "mongoose";
+import path from "path";
+import { fileURLToPath } from "url";
 import { env } from "./env.js";
 import { limitHandler, originGuard } from "./middleware.js";
 import auth from "./auth.js";
@@ -14,6 +16,7 @@ import design from "./design.js";
 import preview from "./preview.js";
 import { verifyPhotoStorage } from "./uploads.js";
 
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express(), prod = env.NODE_ENV === "production";
 app.set("trust proxy", 1);                           // Render sits behind a proxy; needed for secure cookies and rate-limit IPs
 app.use(helmet());
@@ -31,10 +34,8 @@ app.use(session({
   cookie: {
     httpOnly: true,
     secure: prod,
-    sameSite: prod ? "none" as const : "lax" as const,
+    sameSite: "lax",
     maxAge: 14 * 864e5,
-    // Allow the cookie to be shared across .onrender.com subdomains
-    domain: prod ? ".onrender.com" : undefined,
   },
 }));
 app.use(originGuard(env.CLIENT_ORIGIN));
@@ -44,6 +45,17 @@ app.use("/api/auth", auth);  // credential routes carry their own limiter (also 
 app.use("/api/cards", cards);
 app.use("/api/public", pub);
 app.use("/p", preview);
+
+// --- Serve the React client in production ---
+const clientDir = path.resolve(__dirname, "../client");
+app.use(express.static(clientDir));
+// SPA fallback: any non-API route serves index.html so React Router can handle it
+app.get("*", (_req, res, next) => {
+  // Don't serve index.html for API routes that weren't matched
+  if (_req.path.startsWith("/api/")) return next();
+  res.sendFile(path.join(clientDir, "index.html"));
+});
+
 app.use((_q, res) => res.status(404).json({ error: "Not found." }));
 app.use((e: any, _q: Request, res: Response, _n: NextFunction) => {
   if (e?.type === "entity.parse.failed") return res.status(400).json({ error: "The request body was not valid JSON." });
