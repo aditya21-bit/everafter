@@ -24,7 +24,7 @@ export const upload = multer({
   storage: multer.memoryStorage(), limits: { fileSize: 8 * 1024 * 1024, files: 10 },
   // Accept anything that looks like an image by MIME type or extension; the
   // actual bytes are verified with sniffImage() once multer has the buffer.
-  fileFilter: (_r, f, cb) => MIME.has(f.mimetype) || f.mimetype === "application/octet-stream" || !f.mimetype || EXT.test(f.originalname ?? "")
+  fileFilter: (_r: Express.Request, f: Express.Multer.File, cb: multer.FileFilterCallback) => MIME.has(f.mimetype) || f.mimetype === "application/octet-stream" || !f.mimetype || EXT.test(f.originalname ?? "")
     ? cb(null, true) : cb(new Error("Only JPG, PNG or WebP images are allowed.")),
 });
 
@@ -41,17 +41,18 @@ export class PhotoStorageError extends Error {
  * Cloudinary re-encodes on upload (strips profiles/EXIF, caps size). The stored
  * asset stays untouched; f_auto/q_auto are applied to the delivery URL instead.
  */
-export const sendToCloudinary = (buf: Buffer, folder: string) => new Promise<{ public_id: string; secure_url: string; width: number; height: number }>((ok, fail) =>
-  cloudinary.uploader.upload_stream({ folder, resource_type: "image", transformation: [{ width: 2000, height: 2000, crop: "limit", flags: "strip_profile" }] },
-    (e, r) => {
+export const sendToCloudinary = (buf: Buffer, folder: string) => new Promise<{ public_id: string; secure_url: string; width: number; height: number }>((ok, fail) => {
+  const stream = cloudinary.uploader.upload_stream(
+    { folder, resource_type: "image", transformation: [{ width: 2000, height: 2000, crop: "limit", flags: "strip_profile" }] },
+    (e: any, r: any) => {
       if (e) {
-        // Cloudinary rejects with a plain object ({ error: { message, http_code } }),
-        // not an Error, which used to log as "undefined undefined" and hide the cause.
-        const detail = (e as any)?.error?.message ?? (e as any)?.message ?? "Unknown storage error";
-        return fail(new PhotoStorageError(detail, (e as any)?.error?.http_code ?? (e as any)?.http_code));
+        const detail = e?.error?.message ?? e?.message ?? "Unknown storage error";
+        return fail(new PhotoStorageError(detail, e?.error?.http_code ?? e?.http_code));
       }
-      return r ? ok(r as any) : fail(new PhotoStorageError("Photo storage returned an empty response."));
-    }).end(buf));
+      return r ? ok(r) : fail(new PhotoStorageError("Photo storage returned an empty response."));
+    });
+  stream.end(buf);
+});
 
 export const deleteFromCloudinary = (id: string) => cloudinary.uploader.destroy(id).catch(() => undefined);
 
