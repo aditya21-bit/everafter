@@ -18,10 +18,13 @@ export const validate = (schema: ZodSchema) => (req: Request, res: Response, nex
 };
 
 // Cookies with SameSite=None (needed for Vercel -> Render) are CSRF-exposed, so mutating requests must come from our origin.
-export const originGuard = (allowed: string) => (req: Request, res: Response, next: NextFunction) => {
-  if (["GET", "HEAD", "OPTIONS"].includes(req.method)) return next();
-  const o = req.get("origin");
-  return o === allowed ? next() : res.status(403).json({ error: "Forbidden origin." });
+export const originGuard = (allowed: string) => {
+  const normalised = allowed.replace(/\/+$/, "");
+  return (req: Request, res: Response, next: NextFunction) => {
+    if (["GET", "HEAD", "OPTIONS"].includes(req.method)) return next();
+    const o = req.get("origin")?.replace(/\/+$/, "");
+    return (!o || o === normalised) ? next() : res.status(403).json({ error: "Forbidden origin." });
+  };
 };
 
 /** Loads a card ONLY if it belongs to the signed-in user. Changing the id in the URL cannot reach someone else's card. */

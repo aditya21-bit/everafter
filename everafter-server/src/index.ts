@@ -17,13 +17,25 @@ import { verifyPhotoStorage } from "./uploads.js";
 const app = express(), prod = env.NODE_ENV === "production";
 app.set("trust proxy", 1);                           // Render sits behind a proxy; needed for secure cookies and rate-limit IPs
 app.use(helmet());
-app.use(cors({ origin: env.CLIENT_ORIGIN, credentials: true }));
+app.use(cors({
+  origin: env.CLIENT_ORIGIN,
+  credentials: true,
+  methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+  allowedHeaders: ["Content-Type", "Authorization"],
+}));
 app.use(express.json({ limit: "100kb" }));
 app.use(rateLimit({ windowMs: 60_000, limit: 120, standardHeaders: true, handler: limitHandler }));
 app.use(session({
   name: "ea.sid", secret: env.SESSION_SECRET, resave: false, saveUninitialized: false,
   store: MongoStore.create({ mongoUrl: env.MONGODB_URI }),
-  cookie: { httpOnly: true, secure: prod, sameSite: prod ? "none" : "lax", maxAge: 14 * 864e5 },
+  cookie: {
+    httpOnly: true,
+    secure: prod,
+    sameSite: prod ? "none" as const : "lax" as const,
+    maxAge: 14 * 864e5,
+    // Allow the cookie to be shared across .onrender.com subdomains
+    domain: prod ? ".onrender.com" : undefined,
+  },
 }));
 app.use(originGuard(env.CLIENT_ORIGIN));
 app.get("/api/health", (_q, res) => res.json({ ok: true }));
