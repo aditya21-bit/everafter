@@ -5,6 +5,7 @@ import session from "express-session";
 import MongoStore from "connect-mongo";
 import rateLimit from "express-rate-limit";
 import mongoose from "mongoose";
+import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
 import { env } from "./env.js";
@@ -61,15 +62,17 @@ app.use("/api/cards", cards);
 app.use("/api/public", pub);
 app.use("/p", preview);
 
-// --- Serve the React client in production ---
+// --- Serve the React client in production (when bundled into ./client) ---
 const clientDir = path.resolve(__dirname, "../client");
-app.use(express.static(clientDir));
-// SPA fallback: any non-API route serves index.html so React Router can handle it
-app.get("*", (_req, res, next) => {
-  // Don't serve index.html for API routes that weren't matched
-  if (_req.path.startsWith("/api/")) return next();
-  res.sendFile(path.join(clientDir, "index.html"));
-});
+const clientIndex = path.join(clientDir, "index.html");
+if (fs.existsSync(clientIndex)) {
+  app.use(express.static(clientDir));
+  // SPA fallback: any non-API route serves index.html so React Router can handle it
+  app.get("*", (req, res, next) => {
+    if (req.path.startsWith("/api/")) return next();
+    res.sendFile(clientIndex);
+  });
+}
 
 app.use((_q, res) => res.status(404).json({ error: "Not found." }));
 app.use((e: any, _q: Request, res: Response, _n: NextFunction) => {

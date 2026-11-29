@@ -399,11 +399,11 @@ function Gallery({ photos, style, theme: t, decor, onOpen }: {
           </div>)}
         </div>
       ) : style === "grid" ? (
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5">{photos.map((p, i) => <PhotoCard key={p.id} photo={p} index={i} theme={t} decor={decor} onOpen={() => onOpen(i)} square />)}</div>
+        <div className="grid grid-cols-1 gap-3 min-[380px]:grid-cols-2 sm:grid-cols-3 sm:gap-5">{photos.map((p, i) => <PhotoCard key={p.id} photo={p} index={i} theme={t} decor={decor} onOpen={() => onOpen(i)} square />)}</div>
       ) : style === "scrapbook" ? (
-        <div className="columns-2 gap-4 sm:columns-3 sm:gap-6">{photos.map((p, i) => <div key={p.id} className="mb-4 break-inside-avoid sm:mb-6"><PhotoCard photo={p} index={i} theme={t} decor={decor} onOpen={() => onOpen(i)} rotate /></div>)}</div>
+        <div className="columns-1 gap-4 min-[420px]:columns-2 sm:columns-3 sm:gap-6">{photos.map((p, i) => <div key={p.id} className="mb-4 break-inside-avoid sm:mb-6"><PhotoCard photo={p} index={i} theme={t} decor={decor} onOpen={() => onOpen(i)} rotate /></div>)}</div>
       ) : (
-        <div className="columns-2 gap-3 sm:columns-3 sm:gap-5">{photos.map((p, i) => <div key={p.id} className="mb-3 break-inside-avoid sm:mb-5"><PhotoCard photo={p} index={i} theme={t} decor={decor} onOpen={() => onOpen(i)} /></div>)}
+        <div className="columns-1 gap-3 min-[420px]:columns-2 sm:columns-3 sm:gap-5">{photos.map((p, i) => <div key={p.id} className="mb-3 break-inside-avoid sm:mb-5"><PhotoCard photo={p} index={i} theme={t} decor={decor} onOpen={() => onOpen(i)} /></div>)}
         </div>
       )}
     </section>
@@ -476,10 +476,10 @@ function Letter({ letter, theme: t, font, cornerClass, tape }: {
   return (
     <section className="mx-auto max-w-3xl px-5 py-16 sm:px-8 sm:py-24">
       <div className="mb-8 text-center"><p className="eyebrow" style={{ color: t.accent }}>Words for you</p><h2 className="mt-2 text-4xl sm:text-5xl">A letter for you</h2></div>
-      <div className={`relative ${cornerClass} p-7 shadow-[0_30px_80px_-48px_rgba(20,10,15,.55)] sm:p-12`} style={{ background: "#fffdf8", color: "#332c2a", border: "1px solid rgba(67,38,45,.10)" }}>
-        {tape !== "none" && <><span className={`tape tape-${tape} -top-3 left-9 -rotate-3`} aria-hidden /><span className={`tape tape-${tape} -bottom-3 right-9 rotate-2`} aria-hidden /></>}
-        <span className="absolute right-7 top-5 font-display text-7xl leading-none opacity-10" aria-hidden>“</span>
-        <div className="whitespace-pre-wrap text-[1.15rem] leading-[2.05] sm:text-[1.28rem]" style={{ fontFamily: font }}>{letter.body}</div>
+      <div className={`relative ${cornerClass} p-5 shadow-[0_30px_80px_-48px_rgba(20,10,15,.55)] sm:p-12`} style={{ background: "#fffdf8", color: "#332c2a", border: "1px solid rgba(67,38,45,.10)" }}>
+        {tape !== "none" && <><span className={`tape tape-${tape} -top-3 left-6 -rotate-3 sm:left-9`} aria-hidden /><span className={`tape tape-${tape} -bottom-3 right-6 rotate-2 sm:right-9`} aria-hidden /></>}
+        <span className="absolute right-5 top-4 font-display text-6xl leading-none opacity-10 sm:right-7 sm:top-5 sm:text-7xl" aria-hidden>“</span>
+        <div className="whitespace-pre-wrap text-[1.0625rem] leading-[1.9] sm:text-[1.28rem] sm:leading-[2.05]" style={{ fontFamily: font }}>{letter.body}</div>
         {letter.signature && <div className="mt-9 text-right"><span className="font-display text-4xl leading-none sm:text-5xl" style={{ color: t.accent, fontFamily: font }}>{letter.signature}</span></div>}
       </div>
     </section>
@@ -662,6 +662,7 @@ function Lightbox({ photos, index, setIndex, theme: t, onClose }: {
   photos: (ViewPhoto & { id: string })[]; index: number; setIndex: (i: number) => void; theme: ThemeOption; onClose: () => void;
 }) {
   const closeRef = useRef<HTMLButtonElement>(null);
+  const touchX = useRef<number | null>(null);
   useEffect(() => {
     closeRef.current?.focus();
     const key = (e: KeyboardEvent) => {
@@ -676,18 +677,35 @@ function Lightbox({ photos, index, setIndex, theme: t, onClose }: {
   }, [index, photos.length, onClose, setIndex]);
 
   const p = photos[index];
+  const prev = () => setIndex((index + photos.length - 1) % photos.length);
+  const next = () => setIndex((index + 1) % photos.length);
   return (
-    <div role="dialog" aria-modal="true" aria-label="Photo viewer" className="fixed inset-0 z-[60] flex flex-col items-center justify-center bg-black/92 p-4 text-white backdrop-blur-sm">
-      <button ref={closeRef} className="absolute right-4 top-4 grid h-11 w-11 place-items-center rounded-full bg-white/10 hover:bg-white/20" onClick={onClose} aria-label="Close photo viewer"><X /></button>
+    <div
+      role="dialog" aria-modal="true" aria-label="Photo viewer"
+      className="fixed inset-0 z-[60] flex flex-col items-center justify-center bg-black/92 p-3 text-white backdrop-blur-sm sm:p-4"
+      onTouchStart={(e) => { touchX.current = e.touches[0]?.clientX ?? null; }}
+      onTouchEnd={(e) => {
+        if (touchX.current === null || photos.length <= 1) return;
+        const dx = (e.changedTouches[0]?.clientX ?? touchX.current) - touchX.current;
+        touchX.current = null;
+        if (dx > 45) prev();
+        else if (dx < -45) next();
+      }}
+    >
+      <button ref={closeRef} className="absolute right-3 top-3 z-10 grid h-11 w-11 place-items-center rounded-full bg-white/10 hover:bg-white/20 sm:right-4 sm:top-4" onClick={onClose} aria-label="Close photo viewer"><X /></button>
       <div className="flex w-full max-w-5xl flex-1 items-center justify-center gap-3">
-        {photos.length > 1 && <button className="grid h-11 w-11 flex-none place-items-center rounded-full bg-white/10 hover:bg-white/20" onClick={() => setIndex((index + photos.length - 1) % photos.length)} aria-label="Previous photo"><ChevronLeft /></button>}
+        {photos.length > 1 && <button className="hidden h-11 w-11 flex-none place-items-center rounded-full bg-white/10 hover:bg-white/20 sm:grid" onClick={prev} aria-label="Previous photo"><ChevronLeft /></button>}
         <figure className="min-w-0 text-center">
-          <img src={photoSrc(p)} alt={p.caption || `Memory ${index + 1}`} className="max-h-[74vh] max-w-full rounded object-contain" />
+          <img src={photoSrc(p)} alt={p.caption || `Memory ${index + 1}`} className="max-h-[72svh] max-w-full rounded object-contain sm:max-h-[74vh]" />
           {(p.caption || p.date || p.location) && <figcaption className="mt-3 text-sm text-white/80">{p.caption}{p.caption && (p.date || p.location) ? " · " : ""}{[p.date, p.location].filter(Boolean).join(" · ")}</figcaption>}
         </figure>
-        {photos.length > 1 && <button className="grid h-11 w-11 flex-none place-items-center rounded-full bg-white/10 hover:bg-white/20" onClick={() => setIndex((index + 1) % photos.length)} aria-label="Next photo"><ChevronRight /></button>}
+        {photos.length > 1 && <button className="hidden h-11 w-11 flex-none place-items-center rounded-full bg-white/10 hover:bg-white/20 sm:grid" onClick={next} aria-label="Next photo"><ChevronRight /></button>}
       </div>
-      <p className="mt-3 text-xs uppercase tracking-[0.2em] text-white/45">{index + 1} / {photos.length} · use arrow keys</p>
+      <div className="mt-3 flex items-center gap-4">
+        {photos.length > 1 && <button className="grid h-10 w-10 place-items-center rounded-full bg-white/10 hover:bg-white/20 sm:hidden" onClick={prev} aria-label="Previous photo"><ChevronLeft size={18} /></button>}
+        <p className="text-xs uppercase tracking-[0.2em] text-white/55">{index + 1} / {photos.length}</p>
+        {photos.length > 1 && <button className="grid h-10 w-10 place-items-center rounded-full bg-white/10 hover:bg-white/20 sm:hidden" onClick={next} aria-label="Next photo"><ChevronRight size={18} /></button>}
+      </div>
     </div>
   );
 }

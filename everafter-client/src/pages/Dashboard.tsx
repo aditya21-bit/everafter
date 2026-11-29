@@ -91,12 +91,12 @@ export default function Dashboard() {
           </div>
         </div>
 
-        <div className="mt-8 flex flex-wrap items-center gap-2">
-          <div className="scroll-x flex flex-1 gap-1 overflow-x-auto rounded-full border border-[#EADCCF] bg-white p-1">
+        <div className="mt-8 flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center">
+          <div className="scroll-x flex w-full gap-1 overflow-x-auto rounded-full border border-[#EADCCF] bg-white p-1 sm:w-auto sm:flex-1">
             {FILTERS.map((f) => <button key={f.id} onClick={() => { setFilter(f.id); setPage(1); }} aria-pressed={filter === f.id}
               className={`min-h-9 flex-none rounded-full px-4 text-sm transition ${filter === f.id ? "bg-[#722F37] font-semibold text-white" : "opacity-65 hover:bg-[#FBF7F2] hover:opacity-100"}`}>{f.label}</button>)}
           </div>
-          <div className="relative min-w-[220px] flex-1 sm:max-w-xs">
+          <div className="relative w-full sm:w-auto sm:min-w-[220px] sm:max-w-xs">
             <Search size={16} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 opacity-45" />
             <input ref={searchRef} value={query} onChange={(e) => setQuery(e.target.value)} className="field !min-h-11 pl-10 pr-9" placeholder="Search a name or title…" aria-label="Search cards" />
             {query && <button className="absolute right-2 top-1/2 grid h-7 w-7 -translate-y-1/2 place-items-center rounded-full hover:bg-black/5" onClick={() => { setQuery(""); searchRef.current?.focus(); }} aria-label="Clear search"><X size={14} /></button>}

@@ -10,11 +10,13 @@
   --ea-linen: #eadccf;
 }
 
-html { scroll-behavior: smooth; }
+html { scroll-behavior: smooth; overflow-x: clip; }
 
 body {
   @apply bg-[#FFF9F5] text-[#292526] font-sans antialiased;
   text-rendering: optimizeLegibility;
+  overflow-x: clip;
+  -webkit-tap-highlight-color: transparent;
 }
 
 h1, h2, h3, .display { @apply font-display; }
@@ -36,7 +38,7 @@ h1, h2, h3, .display { @apply font-display; }
 .btn-sm { @apply min-h-9 px-3.5 py-1.5 text-sm; }
 
 .field {
-  @apply min-h-12 w-full rounded-xl border border-[#EADCCF] bg-white px-3.5 py-2.5 text-[#292526] shadow-sm transition placeholder:text-[#292526]/35 focus:border-[#722F37]/60 focus:outline-none focus:ring-4 focus:ring-[#722F37]/10;
+  @apply min-h-12 w-full rounded-xl border border-[#EADCCF] bg-white px-3.5 py-2.5 text-base text-[#292526] shadow-sm transition placeholder:text-[#292526]/35 focus:border-[#722F37]/60 focus:outline-none focus:ring-4 focus:ring-[#722F37]/10;
 }
 textarea.field { @apply leading-7; }
 .lbl { @apply mb-1.5 mt-5 block text-sm font-semibold tracking-wide text-[#292526]/80; }

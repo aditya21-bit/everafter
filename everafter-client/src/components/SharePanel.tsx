@@ -37,7 +37,8 @@ export default function SharePanel({ card, dirty = false, onSave, onChange }: {
   const [busy, setBusy] = useState<"privacy" | "publish" | null>(null);
   const [saving, setSaving] = useState(false);
   const [copied, setCopied] = useState(false);
-  const url = shareInfo?.url ?? `${location.origin}/card/${card.slug}`;
+  const url = `${location.origin}/card/${card.slug}`;
+  const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(`${shareInfo?.text || "I made this for you"} ${url}`)}`;
 
   const loadShare = useCallback(() => {
     api.get<ShareInfo>(`/cards/${card._id}/share`).then(setShareInfo).catch(() => undefined);
@@ -145,7 +146,7 @@ export default function SharePanel({ card, dirty = false, onSave, onChange }: {
             <button className="btn flex-none" onClick={() => copy()}>{copied ? <Check size={17} /> : <Copy size={17} />}{copied ? "Copied" : "Copy"}</button>
           </div>
           <div className="mt-4 flex flex-wrap gap-2">
-            <a className="btn btn-alt btn-sm" target="_blank" rel="noreferrer" href={shareInfo?.whatsapp ?? `https://wa.me/?text=${encodeURIComponent(`I made something for you: ${url}`)}`}><MessageCircle size={16} /> WhatsApp</a>
+            <a className="btn btn-alt btn-sm" target="_blank" rel="noreferrer" href={whatsappUrl}><MessageCircle size={16} /> WhatsApp</a>
             <button className="btn btn-alt btn-sm" onClick={nativeShare}><Share2 size={16} /> Share…</button>
             <a className="btn btn-alt btn-sm" href={url} target="_blank" rel="noreferrer"><Link2 size={16} /> Open</a>
           </div>

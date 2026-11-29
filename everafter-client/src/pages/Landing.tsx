@@ -37,17 +37,17 @@ export default function Landing() {
             <a href="#themes" className="hover:opacity-100">Themes</a>
           </nav>
           {user ? <Link to="/dashboard" className="btn btn-sm">Dashboard</Link> : <>
-            <Link to="/login" className="hidden min-h-10 items-center rounded-full px-4 text-sm font-medium hover:bg-black/5 sm:inline-flex">Sign in</Link>
+            <Link to="/login" className="inline-flex min-h-10 items-center rounded-full px-3 text-sm font-medium hover:bg-black/5 sm:px-4">Sign in</Link>
             <Link to="/register" className="btn btn-sm">Start a card</Link>
           </>}
         </div>
       </header>
 
       <main>
-        <section className="relative mx-auto max-w-6xl px-5 pb-16 pt-14 sm:pt-20 lg:pb-28">
+        <section className="relative mx-auto max-w-6xl px-5 pb-16 pt-10 sm:pt-20 lg:pb-28">
           <div className="pointer-events-none absolute -left-40 top-10 h-96 w-96 rounded-full bg-[#F5C6D0]/50 blur-3xl" />
           <div className="pointer-events-none absolute -right-32 top-32 h-[28rem] w-[28rem] rounded-full bg-[#EADCCF]/70 blur-3xl" />
-          <div className="relative grid items-center gap-14 lg:grid-cols-[1.05fr_.95fr]">
+          <div className="relative grid items-center gap-10 lg:grid-cols-[1.05fr_.95fr] lg:gap-14">
             <div className="fade-up">
               <p className="inline-flex items-center gap-2 rounded-full border border-[#EADCCF] bg-white/70 px-3.5 py-1.5 text-xs font-medium tracking-wide text-[#722F37] backdrop-blur"><Sparkles size={14} /> The internet's softest celebration card</p>
               <h1 className="mt-5 max-w-[12ch] text-[clamp(3.2rem,8vw,6.4rem)] leading-[0.9] tracking-[-0.035em] text-[#43262d]">

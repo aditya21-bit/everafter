@@ -153,6 +153,7 @@ export default function Editor() {
   const { options } = useDesignOptions();
   const [card, setCard] = useState<CardData | null>(null);
   const [tab, setTab] = useState<TabId>("Details");
+  const [mobileView, setMobileView] = useState<"edit" | "preview">("edit");
   const [loading, setLoading] = useState(Boolean(id));
   const [busy, setBusy] = useState(false);
   const [upErr, setUpErr] = useState("");
@@ -375,26 +376,32 @@ export default function Editor() {
   return (
     <div className="min-h-screen bg-[#FFF9F5]">
       <header className="sticky top-0 z-30 border-b border-[#EADCCF]/80 bg-[#FFF9F5]/90 backdrop-blur">
-        <div className="mx-auto flex max-w-[1440px] flex-wrap items-center gap-3 px-4 py-3 sm:px-6">
-          <button type="button" onClick={() => nav("/dashboard")} className="btn btn-alt btn-sm"><ArrowLeft size={16} /> Dashboard</button>
+        <div className="mx-auto flex max-w-[1440px] flex-wrap items-center gap-2.5 px-3 py-2.5 sm:gap-3 sm:px-6 sm:py-3">
+          <button type="button" onClick={() => nav("/dashboard")} className="btn btn-alt btn-sm" aria-label="Back to dashboard"><ArrowLeft size={16} /> <span className="hidden sm:inline">Dashboard</span></button>
           <div className="min-w-0 flex-1">
             <p className="truncate font-display text-xl leading-tight sm:text-2xl">{card ? (v.title || `For ${v.recipientName || "someone lovely"}`) : "A new card"}</p>
-            <p className="flex items-center gap-2 text-xs opacity-55">{card ? <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-semibold uppercase tracking-wide ${card.status === "published" ? "bg-green-100 text-green-800" : "bg-[#EADCCF]/70 text-[#722F37]"}`}>{card.status === "published" ? <Eye size={10} /> : null}{card.status}</span> : "Not saved yet"} {isDirty && <span className="text-[#b96a4b]">· unsaved changes</span>}</p>
+            <p className="flex items-center gap-2 text-xs opacity-55">{card ? <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-semibold uppercase tracking-wide ${card.status === "published" ? "bg-green-100 text-green-800" : "bg-[#EADCCF]/70 text-[#722F37]"}`}>{card.status === "published" ? <Eye size={10} /> : null}{card.status}</span> : "Not saved yet"} {isDirty && <span className="text-[#b96a4b]">· unsaved</span>}</p>
           </div>
-          <button type="button" className="btn" disabled={isSubmitting} onClick={() => save()}>{isSubmitting ? <Loader2 size={17} className="animate-spin" /> : <Save size={17} />}{card ? "Save changes" : "Save draft"}</button>
+          <button type="button" className="btn btn-sm sm:min-h-12 sm:px-6 sm:text-base" disabled={isSubmitting} onClick={() => save()}>{isSubmitting ? <Loader2 size={17} className="animate-spin" /> : <Save size={17} />}{card ? "Save" : "Save draft"}</button>
         </div>
-        <nav className="scroll-x mx-auto flex max-w-[1440px] gap-1 overflow-x-auto px-4 sm:px-6" role="tablist" aria-label="Card editor sections">
-          {TABS.map(({ id: tid, label, Icon }) => (
-            <button key={tid} type="button" role="tab" aria-selected={tab === tid} disabled={!card && tid !== "Details"} onClick={() => setTab(tid)}
-              className={`mb-[-1px] flex min-h-12 flex-none items-center gap-2 border-b-2 px-3.5 text-sm transition disabled:cursor-not-allowed disabled:opacity-35 ${tab === tid ? "border-[#722F37] font-semibold text-[#722F37]" : "border-transparent opacity-65 hover:opacity-100"}`}>
-              <Icon size={16} />{label}
-            </button>
-          ))}
-        </nav>
+        <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-2 px-3 sm:px-6">
+          <nav className="scroll-x flex min-w-0 flex-1 gap-1 overflow-x-auto" role="tablist" aria-label="Card editor sections">
+            {TABS.map(({ id: tid, label, Icon }) => (
+              <button key={tid} type="button" role="tab" aria-selected={tab === tid} disabled={!card && tid !== "Details"} onClick={() => { setTab(tid); setMobileView("edit"); }}
+                className={`mb-[-1px] flex min-h-11 flex-none items-center gap-1.5 border-b-2 px-3 text-sm transition disabled:cursor-not-allowed disabled:opacity-35 sm:min-h-12 sm:gap-2 sm:px-3.5 ${tab === tid ? "border-[#722F37] font-semibold text-[#722F37]" : "border-transparent opacity-65 hover:opacity-100"}`}>
+                <Icon size={15} />{label}
+              </button>
+            ))}
+          </nav>
+          <div className="flex flex-none rounded-full border border-[#EADCCF] bg-white p-0.5 lg:hidden" role="group" aria-label="Editor view">
+            <button type="button" onClick={() => setMobileView("edit")} aria-pressed={mobileView === "edit"} className={`rounded-full px-3 py-1.5 text-xs font-semibold transition ${mobileView === "edit" ? "bg-[#722F37] text-white" : "text-[#292526]/70"}`}>Edit</button>
+            <button type="button" onClick={() => setMobileView("preview")} aria-pressed={mobileView === "preview"} className={`inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-semibold transition ${mobileView === "preview" ? "bg-[#722F37] text-white" : "text-[#292526]/70"}`}><Eye size={12} /> Preview</button>
+          </div>
+        </div>
       </header>
 
-      <main className="mx-auto grid max-w-[1440px] gap-6 px-4 py-6 sm:px-6 lg:grid-cols-[minmax(0,1fr)_400px] xl:grid-cols-[minmax(0,1fr)_430px]">
-        <div className="surface min-w-0 p-5 sm:p-8">
+      <main className="mx-auto grid max-w-[1440px] gap-6 px-3 py-4 sm:px-6 sm:py-6 lg:grid-cols-[minmax(0,1fr)_400px] xl:grid-cols-[minmax(0,1fr)_430px]">
+        <div className={`surface min-w-0 p-4 sm:p-8 ${mobileView === "preview" ? "hidden lg:block" : ""}`}>
           {!card && tab === "Details" && (
             <div className="mb-6 flex items-start gap-3 rounded-xl border border-[#722F37]/20 bg-[#722F37]/5 p-4 text-sm">
               <Sparkles size={18} className="mt-0.5 flex-none text-[#722F37]" />
@@ -542,7 +549,7 @@ export default function Editor() {
 
               <div>
                 <div className="flex items-baseline justify-between"><p className="lbl mt-0">Decorative stickers</p><span className="text-xs opacity-55">{chosenStickers.length}/12</span></div>
-                <div className="space-y-2">{stickerGroups.map((g) => <div key={g.id} className="flex flex-wrap items-center gap-1.5"><span className="w-20 text-xs uppercase tracking-wide opacity-50">{g.label}</span>{g.items.map((s) => <button key={s} type="button" aria-pressed={chosenStickers.includes(s)} onClick={() => toggleSticker(s)} className={`grid h-9 w-9 place-items-center rounded-lg text-xl transition ${chosenStickers.includes(s) ? "bg-[#722F37] shadow-inner" : "bg-[#FBF7F2] hover:bg-[#EADCCF]/60"}`}>{s}</button>)}</div>)}</div>
+                <div className="space-y-3">{stickerGroups.map((g) => <div key={g.id} className="flex flex-col items-start gap-1.5 sm:flex-row sm:items-center"><span className="w-20 text-xs uppercase tracking-wide opacity-50">{g.label}</span><div className="flex flex-wrap gap-1.5">{g.items.map((s) => <button key={s} type="button" aria-pressed={chosenStickers.includes(s)} onClick={() => toggleSticker(s)} className={`grid h-10 w-10 place-items-center rounded-lg text-xl transition ${chosenStickers.includes(s) ? "bg-[#722F37] shadow-inner" : "bg-[#FBF7F2] hover:bg-[#EADCCF]/60"}`}>{s}</button>)}</div></div>)}</div>
               </div>
 
               <div>
@@ -585,11 +592,11 @@ export default function Editor() {
           {tab === "Share" && card && <SharePanel card={card} dirty={isDirty} onSave={() => save()} onChange={(partial) => setCard((c) => c ? { ...c, ...partial } : c)} />}
         </div>
 
-        <aside className="lg:sticky lg:top-[116px] lg:self-start" aria-label="Live preview">
-          <div className="mx-auto max-w-[400px]">
+        <aside className={`lg:sticky lg:top-[116px] lg:self-start ${mobileView === "edit" ? "hidden lg:block" : ""}`} aria-label="Live preview">
+          <div className="mx-auto w-full max-w-[400px]">
             <div className="flex items-end justify-between px-1 pb-2"><p className="eyebrow text-[#722F37]">Live preview</p><p className="text-xs opacity-45">{activeTab.label}</p></div>
-            <div className="overflow-hidden rounded-[34px] border-[9px] border-[#292526] bg-[#292526] shadow-[0_30px_80px_-40px_rgba(41,37,38,.65)]">
-              <div className="h-[600px] overflow-y-auto overscroll-contain rounded-[24px] bg-white scroll-x xl:h-[calc(100vh-190px)] xl:max-h-[780px]">
+            <div className="overflow-hidden rounded-[28px] border-[7px] border-[#292526] bg-[#292526] shadow-[0_30px_80px_-40px_rgba(41,37,38,.65)] sm:rounded-[34px] sm:border-[9px]">
+              <div className="h-[72svh] min-h-[460px] overflow-y-auto overscroll-contain rounded-[22px] bg-white scroll-x sm:rounded-[24px] lg:h-[600px] xl:h-[calc(100vh-190px)] xl:max-h-[780px]">
                 <CardView card={preview} startOpen preview guestbook={previewGuestbook} />
               </div>
             </div>
