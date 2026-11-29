@@ -136,6 +136,35 @@ textarea.field { @apply leading-7; }
   50% { box-shadow: 0 0 0 12px rgba(185,95,115,0); }
 }
 .seal-pulse { animation: ea-seal-glow 2.4s ease-in-out infinite; }
+
+@keyframes ea-shimmer {
+  0% { transform: translateX(-140%) skewX(-20deg); }
+  100% { transform: translateX(240%) skewX(-20deg); }
+}
+.btn-shimmer { position: relative; overflow: hidden; }
+.btn-shimmer::after {
+  content: ""; position: absolute; inset: 0; width: 45%;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,.28), transparent);
+  transform: translateX(-140%) skewX(-20deg);
+  animation: ea-shimmer 3.8s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes ea-spark-pop {
+  0% { opacity: 1; transform: translate(0, 0) scale(0.5); }
+  70% { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--sx, 0px), var(--sy, -80px)) scale(1.1) rotate(180deg); }
+}
+.spark-particle {
+  position: fixed; pointer-events: none; z-index: 70;
+  animation: ea-spark-pop 1s cubic-bezier(.16,.8,.3,1) forwards;
+}
+
+@media print {
+  .no-print, .fixed, .skip-link { display: none !important; }
+  body { background: #fff !important; }
+  section { break-inside: avoid; padding-block: 1.5rem !important; }
+}
 .scroll-x::-webkit-scrollbar { height: 8px; }
 .scroll-x::-webkit-scrollbar-thumb { background: rgba(67,38,45,.18); border-radius: 999px; }
 

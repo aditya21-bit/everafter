@@ -1,7 +1,7 @@
 import { FormEvent, ReactNode, useEffect, useId, useMemo, useRef, useState } from "react";
 import {
   ChevronLeft, ChevronRight, Gift as GiftIcon, Heart, MailOpen,
-  Send, Volume2, VolumeX, X,
+  Pause, Play, Printer, Send, Sparkles, Volume2, VolumeX, X,
 } from "lucide-react";
 import { audioTrackIds, startAmbient, stopAmbient } from "../audio";
 import {
@@ -90,7 +90,26 @@ export default function CardView({ card, startOpen = false, preview = false, gue
   const [opened, setOpened] = useState(startOpen || reveal === "none");
   const [soundOn, setSoundOn] = useState(false);
   const [lightbox, setLightbox] = useState<number | null>(null);
+  const [cinema, setCinema] = useState(false);
   const [scrollPct, setScrollPct] = useState(0);
+  const [sparks, setSparks] = useState<{ id: number; x: number; y: number; sx: number; sy: number; emoji: string }[]>([]);
+  const sparkEmojis = ["✨", "💗", "🎉", "🌸", "⭐"];
+  const launchSparks = (cx = window.innerWidth / 2, cy = window.innerHeight * 0.65) => {
+    const batch = Array.from({ length: 14 }, (_, i) => {
+      const angle = (Math.PI * 2 * i) / 14 + (Math.random() - 0.5) * 0.35;
+      const dist = 70 + Math.random() * 110;
+      return {
+        id: Date.now() + i + Math.random(),
+        x: cx,
+        y: cy,
+        sx: Math.cos(angle) * dist,
+        sy: Math.sin(angle) * dist - 30,
+        emoji: sparkEmojis[i % sparkEmojis.length],
+      };
+    });
+    setSparks((prev) => [...prev.slice(-28), ...batch]);
+    window.setTimeout(() => setSparks((prev) => prev.filter((s) => !batch.some((b) => b.id === s.id))), 1050);
+  };
   const track = card.music?.trackId && card.music.trackId !== "none" && audioTrackIds.includes(card.music.trackId) ? card.music.trackId : undefined;
   const volume = card.music?.volume ?? 0.5;
 
@@ -170,7 +189,7 @@ export default function CardView({ card, startOpen = false, preview = false, gue
             );
           }
           if (section === "gallery" && photos.length) {
-            return <Gallery key={section} photos={photos} style={design.galleryStyle} theme={t} decor={design.decor} onOpen={setLightbox} />;
+            return <Gallery key={section} photos={photos} style={design.galleryStyle} theme={t} decor={design.decor} onOpen={(i, auto = false) => { setCinema(Boolean(auto)); setLightbox(i); }} />;
           }
           if (section === "timeline" && card.memories.length) {
             return <Timeline key={section} memories={card.memories} photos={photos} theme={t} />;
@@ -179,7 +198,7 @@ export default function CardView({ card, startOpen = false, preview = false, gue
             return <Letter key={section} letter={card.letter} theme={t} font={letterFont} cornerClass={cornerClass} tape={design.decor.tape} />;
           }
           if (section === "gift" && card.gift?.enabled) {
-            return <GiftBox key={section} gift={card.gift} theme={t} cornerClass={cornerClass} />;
+            return <GiftBox key={section} gift={card.gift} theme={t} cornerClass={cornerClass} onCelebrate={() => !preview && launchSparks()} />;
           }
           if (section === "final") {
             return (
@@ -194,21 +213,44 @@ export default function CardView({ card, startOpen = false, preview = false, gue
         })}
       </div>
 
-      {track && (
-        <button
-          type="button" onClick={toggleSound}
-          className="fixed bottom-5 right-5 z-40 grid h-12 w-12 place-items-center rounded-full border shadow-lg backdrop-blur transition hover:-translate-y-0.5"
-          style={{ background: `${t.paper}ee`, borderColor: `${t.ink}22`, color: t.ink }}
-          aria-label={soundOn ? "Turn ambient music off" : "Play ambient music"} aria-pressed={soundOn}
-          title={soundOn ? "Music on" : "Play music"}
-        >
-          {soundOn ? <Volume2 size={19} /> : <VolumeX size={19} />}
-          {soundOn && <span className="pointer-events-none absolute inset-0 animate-ping rounded-full" style={{ border: `1px solid ${t.accent}66` }} />}
-        </button>
-      )}
+      <div className="no-print fixed bottom-5 right-5 z-40 flex items-center gap-2.5">
+        {!preview && (
+          <button
+            type="button"
+            onClick={(e) => {
+              const r = e.currentTarget.getBoundingClientRect();
+              launchSparks(r.left + r.width / 2, r.top);
+            }}
+            className="grid h-12 w-12 place-items-center rounded-full border shadow-lg backdrop-blur transition hover:-translate-y-0.5 active:scale-90"
+            style={{ background: `${t.paper}ee`, borderColor: `${t.ink}22`, color: t.accent }}
+            aria-label="Celebrate with sparkles"
+            title="Celebrate!"
+          >
+            <Sparkles size={19} />
+          </button>
+        )}
+        {track && (
+          <button
+            type="button" onClick={toggleSound}
+            className="relative grid h-12 w-12 place-items-center rounded-full border shadow-lg backdrop-blur transition hover:-translate-y-0.5 active:scale-90"
+            style={{ background: `${t.paper}ee`, borderColor: `${t.ink}22`, color: t.ink }}
+            aria-label={soundOn ? "Turn ambient music off" : "Play ambient music"} aria-pressed={soundOn}
+            title={soundOn ? "Music on" : "Play music"}
+          >
+            {soundOn ? <Volume2 size={19} /> : <VolumeX size={19} />}
+            {soundOn && <span className="pointer-events-none absolute inset-0 animate-ping rounded-full" style={{ border: `1px solid ${t.accent}66` }} />}
+          </button>
+        )}
+      </div>
+
+      {sparks.map((s) => (
+        <span key={s.id} className="spark-particle text-2xl" style={{ left: s.x, top: s.y, ["--sx" as string]: `${s.sx}px`, ["--sy" as string]: `${s.sy}px` }} aria-hidden>
+          {s.emoji}
+        </span>
+      ))}
 
       {lightbox !== null && photos[lightbox] && (
-        <Lightbox photos={photos} index={lightbox} setIndex={setLightbox} theme={t} onClose={() => setLightbox(null)} />
+        <Lightbox photos={photos} index={lightbox} setIndex={setLightbox} theme={t} autoplay={cinema} onClose={() => { setCinema(false); setLightbox(null); }} />
       )}
       <p className="sr-only">A digital celebration card for {card.recipientName}, made by {card.creatorName}.</p>
     </div>
@@ -379,7 +421,7 @@ function DecorStickers({ items, color }: { items: string[]; color: string }) {
 
 function Gallery({ photos, style, theme: t, decor, onOpen }: {
   photos: (ViewPhoto & { id: string })[]; style: string; theme: ThemeOption;
-  decor: Design["decor"]; onOpen: (i: number) => void;
+  decor: Design["decor"]; onOpen: (i: number, autoplay?: boolean) => void;
 }) {
   const [carousel, setCarousel] = useState(0);
   const go = (d: number) => setCarousel((c) => (c + d + photos.length) % photos.length);
@@ -388,7 +430,14 @@ function Gallery({ photos, style, theme: t, decor, onOpen }: {
     <section className="mx-auto max-w-6xl px-5 py-16 sm:px-8 sm:py-24">
       <div className="mb-8 flex flex-wrap items-end justify-between gap-3">
         <div><p className="eyebrow" style={{ color: t.accent }}>The keepsakes</p><h2 className="mt-2 text-4xl sm:text-5xl">Our memories</h2></div>
-        <p className="text-sm opacity-60">{photos.length} photo{photos.length === 1 ? "" : "s"} · tap to open</p>
+        <div className="flex flex-wrap items-center gap-3">
+          {photos.length > 1 && (
+            <button type="button" onClick={() => onOpen(0, true)} className="no-print inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold uppercase tracking-wider transition hover:-translate-y-0.5" style={{ borderColor: `${t.ink}25`, color: t.ink }}>
+              <Play size={13} /> Cinema mode
+            </button>
+          )}
+          <p className="text-sm opacity-60">{photos.length} photo{photos.length === 1 ? "" : "s"} · tap to open</p>
+        </div>
       </div>
 
       {style === "carousel" ? (
@@ -503,20 +552,82 @@ function Letter({ letter, theme: t, font, cornerClass, tape }: {
 /*  Gift                                                                      */
 /* -------------------------------------------------------------------------- */
 
-function GiftBox({ gift, theme: t, cornerClass }: { gift: Gift; theme: ThemeOption; cornerClass: string }) {
+function GiftBox({ gift, theme: t, cornerClass, onCelebrate }: { gift: Gift; theme: ThemeOption; cornerClass: string; onCelebrate?: () => void }) {
   const [open, setOpen] = useState(false);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const drawing = useRef(false);
+  const strokes = useRef(0);
+
+  useEffect(() => {
+    if (open) return;
+    const c = canvasRef.current;
+    if (!c) return;
+    const ctx = c.getContext("2d");
+    if (!ctx) return;
+    const g = ctx.createLinearGradient(0, 0, c.width, c.height);
+    g.addColorStop(0, t.accent);
+    g.addColorStop(0.5, "#e2c184");
+    g.addColorStop(1, t.accent);
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, c.width, c.height);
+    ctx.fillStyle = "rgba(255,255,255,0.88)";
+    ctx.font = "600 15px sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("✨ Scratch here to reveal ✨", c.width / 2, c.height / 2);
+  }, [open, t.accent]);
+
+  const reveal = () => {
+    if (open) return;
+    setOpen(true);
+    onCelebrate?.();
+  };
+
+  const scratch = (clientX: number, clientY: number) => {
+    const c = canvasRef.current;
+    if (!c || open) return;
+    const ctx = c.getContext("2d");
+    if (!ctx) return;
+    const r = c.getBoundingClientRect();
+    const x = ((clientX - r.left) / r.width) * c.width;
+    const y = ((clientY - r.top) / r.height) * c.height;
+    ctx.globalCompositeOperation = "destination-out";
+    ctx.beginPath();
+    ctx.arc(x, y, 22, 0, Math.PI * 2);
+    ctx.fill();
+    strokes.current += 1;
+    if (strokes.current > 18) reveal();
+  };
+
   return (
     <section className="mx-auto max-w-2xl px-5 py-16 sm:px-8 sm:py-20">
-      <div className={`relative overflow-hidden ${cornerClass} border p-8 text-center sm:p-12`} style={{ borderColor: `${t.ink}16`, background: t.dark ? "rgba(255,255,255,.04)" : "rgba(255,255,255,.55)" }}>
+      <div className={`relative overflow-hidden ${cornerClass} border p-7 text-center sm:p-12`} style={{ borderColor: `${t.ink}16`, background: t.dark ? "rgba(255,255,255,.04)" : "rgba(255,255,255,.55)" }}>
         <div className="pointer-events-none absolute inset-0 opacity-30" style={{ backgroundImage: `radial-gradient(${t.accent} 1px, transparent 1px)`, backgroundSize: "22px 22px" }} />
         <div className="relative">
           <div className="mx-auto grid h-16 w-16 place-items-center rounded-full text-3xl" style={{ background: `${t.accent}18` }}>{gift.emoji || "🎁"}</div>
           <p className="eyebrow mt-5" style={{ color: t.accent }}>One more thing</p>
           <h2 className="mt-2 text-3xl sm:text-4xl">{gift.title || "A little gift for you"}</h2>
           {open ? (
-            <p className="mx-auto mt-5 max-w-lg whitespace-pre-wrap text-lg leading-8 opacity-80 fade-up">{gift.message}</p>
+            <p className="mx-auto mt-5 max-w-lg whitespace-pre-wrap text-lg leading-8 opacity-85 fade-up">{gift.message}</p>
           ) : (
-            <button className="btn mt-6" style={{ background: t.accent, color: t.dark ? "#141a2e" : "#fff" }} onClick={() => setOpen(true)}><GiftIcon size={18} /> Open your gift</button>
+            <div className="mx-auto mt-6 max-w-sm">
+              <div className="relative mx-auto overflow-hidden rounded-2xl border shadow-inner" style={{ borderColor: `${t.ink}18`, background: t.dark ? "rgba(0,0,0,.22)" : "#fffdf8" }}>
+                <p className="px-4 py-7 text-sm opacity-45 blur-[3px] select-none" aria-hidden>{(gift.message || "A special surprise just for you").slice(0, 60)}</p>
+                <canvas
+                  ref={canvasRef}
+                  width={320}
+                  height={96}
+                  className="absolute inset-0 h-full w-full cursor-crosshair touch-none"
+                  onMouseDown={() => { drawing.current = true; }}
+                  onMouseUp={() => { drawing.current = false; }}
+                  onMouseLeave={() => { drawing.current = false; }}
+                  onMouseMove={(e) => { if (drawing.current) scratch(e.clientX, e.clientY); }}
+                  onTouchStart={(e) => { if (e.touches[0]) scratch(e.touches[0].clientX, e.touches[0].clientY); }}
+                  onTouchMove={(e) => { if (e.touches[0]) scratch(e.touches[0].clientX, e.touches[0].clientY); }}
+                />
+              </div>
+              <button type="button" className="btn btn-sm mt-4" style={{ background: t.accent, color: t.dark ? "#141a2e" : "#fff" }} onClick={reveal}><GiftIcon size={15} /> Tap to unwrap</button>
+            </div>
           )}
         </div>
       </div>
@@ -565,7 +676,14 @@ function Finale({ theme: t, startDate, closing, reactions, onReact, guestbook, c
         <div className="mt-14 border-t pt-8" style={{ borderColor: `${t.ink}14` }}>
           <p className="text-sm leading-6 opacity-60">Made with love by <span className="font-semibold opacity-90">{creator}</span> for {recipient}.</p>
           <p className="mt-2 text-[11px] uppercase tracking-[0.25em] opacity-40">EverAfter · a little forever</p>
-          {!preview && <a href="/" className="mt-5 inline-flex min-h-10 items-center rounded-full border px-4 text-sm transition hover:opacity-80" style={{ borderColor: `${t.ink}22`, color: t.ink }}>Create a card like this <ChevronRight size={15} className="ml-1" /></a>}
+          {!preview && (
+            <div className="no-print mt-5 flex flex-wrap items-center justify-center gap-2.5">
+              <button type="button" onClick={() => window.print()} className="inline-flex min-h-10 items-center gap-1.5 rounded-full border px-4 text-sm transition hover:opacity-80" style={{ borderColor: `${t.ink}22`, color: t.ink }}>
+                <Printer size={15} /> Save keepsake (PDF)
+              </button>
+              <a href="/" className="inline-flex min-h-10 items-center rounded-full border px-4 text-sm transition hover:opacity-80" style={{ borderColor: `${t.ink}22`, color: t.ink }}>Create a card like this <ChevronRight size={15} className="ml-1" /></a>
+            </div>
+          )}
         </div>
       </section>
 
@@ -687,11 +805,18 @@ function GuestbookSection({ state, theme: t }: { state: GuestbookViewState; them
 /*  Lightbox                                                                  */
 /* -------------------------------------------------------------------------- */
 
-function Lightbox({ photos, index, setIndex, theme: t, onClose }: {
-  photos: (ViewPhoto & { id: string })[]; index: number; setIndex: (i: number) => void; theme: ThemeOption; onClose: () => void;
+function Lightbox({ photos, index, setIndex, theme: t, autoplay = false, onClose }: {
+  photos: (ViewPhoto & { id: string })[]; index: number; setIndex: (i: number) => void; theme: ThemeOption; autoplay?: boolean; onClose: () => void;
 }) {
   const closeRef = useRef<HTMLButtonElement>(null);
   const touchX = useRef<number | null>(null);
+  const [playing, setPlaying] = useState(autoplay);
+
+  useEffect(() => {
+    if (!playing || photos.length <= 1) return;
+    const id = window.setInterval(() => setIndex((index + 1) % photos.length), 3500);
+    return () => window.clearInterval(id);
+  }, [playing, index, photos.length, setIndex]);
   useEffect(() => {
     closeRef.current?.focus();
     const key = (e: KeyboardEvent) => {
@@ -730,9 +855,14 @@ function Lightbox({ photos, index, setIndex, theme: t, onClose }: {
         </figure>
         {photos.length > 1 && <button className="hidden h-11 w-11 flex-none place-items-center rounded-full bg-white/10 hover:bg-white/20 sm:grid" onClick={next} aria-label="Next photo"><ChevronRight /></button>}
       </div>
-      <div className="mt-3 flex items-center gap-4">
+      <div className="mt-3 flex items-center gap-3">
         {photos.length > 1 && <button className="grid h-10 w-10 place-items-center rounded-full bg-white/10 hover:bg-white/20 sm:hidden" onClick={prev} aria-label="Previous photo"><ChevronLeft size={18} /></button>}
         <p className="text-xs uppercase tracking-[0.2em] text-white/55">{index + 1} / {photos.length}</p>
+        {photos.length > 1 && (
+          <button type="button" onClick={() => setPlaying((s) => !s)} className="inline-flex h-9 items-center gap-1.5 rounded-full bg-white/15 px-3 text-xs font-medium hover:bg-white/25">
+            {playing ? <Pause size={13} /> : <Play size={13} />} {playing ? "Pause" : "Slideshow"}
+          </button>
+        )}
         {photos.length > 1 && <button className="grid h-10 w-10 place-items-center rounded-full bg-white/10 hover:bg-white/20 sm:hidden" onClick={next} aria-label="Next photo"><ChevronRight size={18} /></button>}
       </div>
     </div>

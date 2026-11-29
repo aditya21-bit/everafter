@@ -379,6 +379,21 @@ export default function Editor() {
   const E = ({ k }: { k: keyof F }) => errors[k] ? <p className="err" role="alert">{String(errors[k]?.message ?? "Please check this field.")}</p> : null;
   const activeTab = TABS.find((t) => t.id === tab)!;
   const readySteps = [Boolean(v.recipientName?.trim()), (card?.photos.length ?? 0) > 0, Boolean(v.letterBody?.trim())].filter(Boolean).length;
+  const draftLetter = (tone: "heartfelt" | "playful" | "short" | "poetic") => {
+    if (v.letterBody?.trim() && !confirm("Replace your current letter with a fresh draft?")) return;
+    const to = v.recipientName?.trim() || "you";
+    const from = v.creatorName?.trim() || "Me";
+    const occ = (OCCASION_LABELS[v.occasion] ?? "celebration").toLowerCase();
+    const templates: Record<typeof tone, string> = {
+      heartfelt: `Dear ${to},\n\nI wanted to make something you could actually keep, because a quick text never feels like enough for how much you mean to me.\n\nThank you for all the small, ordinary moments that somehow turn into my favourite memories. Every laugh, every late conversation, and every time you showed up without being asked — I notice all of it.\n\nHappy ${occ}. I hope this little card reminds you how deeply you are appreciated, today and always.`,
+      playful: `Hey ${to}!\n\nBefore you ask — yes, I spent way too long picking out the photos for this, and no, I regret nothing.\n\nHonestly, life is just way funnier, brighter, and less chaotic with you around. Thanks for putting up with me and making every ${occ} worth celebrating.\n\nNow go check out the rest of the card (and yes, you're required to leave a nice note in the guestbook).`,
+      short: `Dear ${to},\n\nJust a small reminder on this ${occ}: you make the people around you happier just by being yourself.\n\nI'm so glad we have these memories together, and I can't wait for all the ones still ahead.`,
+      poetic: `For ${to},\n\nSome people pass through days like weather; you are the kind who turns them into seasons worth remembering.\n\nIn a hundred quiet ways, you have made my world softer and warmer. Keep this ${occ} close — it is only a tiny reflection of the light you bring.`,
+    };
+    setValue("letterBody", templates[tone], { shouldDirty: true });
+    if (!v.signature?.trim()) setValue("signature", `Always, ${from}`, { shouldDirty: true });
+    toast("Draft written — make it yours!");
+  };
   const applyVibe = (b: typeof VIBE_BUNDLES[number]) => {
     setValue("theme", b.theme, { shouldDirty: true });
     setValue("layout", b.layout, { shouldDirty: true });
@@ -507,7 +522,17 @@ export default function Editor() {
           {tab === "Letter" && (
             <section>
               <h2 className="text-3xl">Your letter</h2><p className="mt-1 text-sm opacity-65">The part they will read twice. Write it like you speak.</p>
-              {letterPrompts.length > 0 && <div className="mt-5 rounded-2xl bg-[#FBF7F2] p-4"><p className="eyebrow text-[#722F37]">Prompts, if you want them</p><div className="mt-2 flex flex-wrap gap-2">{letterPrompts.map((p) => <button key={p} type="button" className="chip text-left" onClick={() => { const next = v.letterBody ? `${v.letterBody}\n\n${p} ` : `${p} `; setValue("letterBody", next, { shouldDirty: true }); }}>{p}</button>)}</div></div>}
+              <div className="mt-4 rounded-2xl border border-[#EADCCF] bg-[#FFFDF8] p-4">
+                <p className="eyebrow flex items-center gap-1.5 text-[#722F37]"><Sparkles size={13} /> Magic letter starter</p>
+                <p className="mt-1 text-xs opacity-60">Stuck on the first line? Pick a tone and we’ll draft one for {v.recipientName || "them"}.</p>
+                <div className="mt-2.5 flex flex-wrap gap-1.5">
+                  <button type="button" className="chip" onClick={() => draftLetter("heartfelt")}>💗 Heartfelt</button>
+                  <button type="button" className="chip" onClick={() => draftLetter("playful")}>😄 Playful</button>
+                  <button type="button" className="chip" onClick={() => draftLetter("short")}>✨ Short & sweet</button>
+                  <button type="button" className="chip" onClick={() => draftLetter("poetic")}>🌙 Poetic</button>
+                </div>
+              </div>
+              {letterPrompts.length > 0 && <div className="mt-4 rounded-2xl bg-[#FBF7F2] p-4"><p className="eyebrow text-[#722F37]">Prompts, if you want them</p><div className="mt-2 flex flex-wrap gap-2">{letterPrompts.map((p) => <button key={p} type="button" className="chip text-left" onClick={() => { const next = v.letterBody ? `${v.letterBody}\n\n${p} ` : `${p} `; setValue("letterBody", next, { shouldDirty: true }); }}>{p}</button>)}</div></div>}
               <label className="lbl" htmlFor="letter-body">Letter</label>
               <textarea id="letter-body" rows={14} maxLength={6000} className="field" placeholder="Dear you,\n\nThere is a version of this letter I have written a hundred times in my head…" {...register("letterBody")} />
               <div className="mt-1 flex justify-between"><E k="letterBody" /><span className="hint">{(v.letterBody ?? "").length}/6000</span></div>

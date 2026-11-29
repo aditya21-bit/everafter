@@ -69,6 +69,7 @@ export default function Landing() {
   const [sampleIdx, setSampleIdx] = useState(0);
   const [tapCount, setTapCount] = useState(6);
   const [popKey, setPopKey] = useState(0);
+  const [tilt, setTilt] = useState({ x: 0, y: 0 });
   const sample = HERO_SAMPLES[sampleIdx];
   const isDark = sample.id === "anniversary";
   return (
@@ -103,7 +104,7 @@ export default function Landing() {
               </h1>
               <p className="mt-6 max-w-lg text-lg leading-8 text-[#43262d]/70">Turn a few favourite photos and the thing you've been meaning to say into a beautiful digital gift. Letters, memories, a guestbook, and a little music — all in one link.</p>
               <div className="mt-8 flex flex-wrap items-center gap-3">
-                <Link to={user ? "/cards/new" : "/register"} className="btn">Create your memory card <ArrowRight size={18} /></Link>
+                <Link to={user ? "/cards/new" : "/register"} className="btn btn-shimmer">Create your memory card <ArrowRight size={18} /></Link>
                 <a href="#how" className="btn btn-alt">See how it works</a>
               </div>
               <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-[#43262d]/55">
@@ -127,10 +128,24 @@ export default function Landing() {
                   </button>
                 ))}
               </div>
-              <div className="relative">
+              <div
+                className="relative"
+                onMouseMove={(e) => {
+                  const r = e.currentTarget.getBoundingClientRect();
+                  const x = ((e.clientY - r.top) / r.height - 0.5) * -10;
+                  const y = ((e.clientX - r.left) / r.width - 0.5) * 12;
+                  setTilt({ x, y });
+                }}
+                onMouseLeave={() => setTilt({ x: 0, y: 0 })}
+                style={{ perspective: "1100px" }}
+              >
+                <div className="pointer-events-none absolute -inset-6 rounded-[40px] opacity-40 blur-3xl transition-all duration-700" style={{ background: sample.grad }} aria-hidden />
                 <div className="absolute inset-x-6 top-8 h-[92%] rotate-[5deg] rounded-[30px] bg-[#f0d8db] shadow-2xl transition-colors duration-500" />
                 <div className="absolute inset-x-3 top-4 h-[95%] -rotate-3 rounded-[30px] bg-[#f7e8df] shadow-xl transition-colors duration-500" />
-                <div className="relative rotate-1 overflow-hidden rounded-[30px] border border-[#EADCCF] shadow-[0_40px_100px_-40px_rgba(67,38,45,.55)] transition-colors duration-500" style={{ background: sample.paper, color: sample.ink }}>
+                <div
+                  className="relative rotate-1 overflow-hidden rounded-[30px] border border-[#EADCCF] shadow-[0_40px_100px_-40px_rgba(67,38,45,.55)] transition-transform duration-200 ease-out"
+                  style={{ background: sample.paper, color: sample.ink, transform: `rotate(1deg) rotateX(${tilt.x}deg) rotateY(${tilt.y}deg)` }}
+                >
                   <div className="relative h-[285px] overflow-hidden transition-all duration-500 sm:h-[300px]" style={{ background: sample.grad }}>
                     <div className="absolute inset-0 opacity-30" style={{ backgroundImage: "radial-gradient(rgba(255,255,255,.65) 1px, transparent 1px)", backgroundSize: "20px 20px" }} />
                     <div className="absolute -bottom-16 -left-10 h-44 w-44 rounded-full bg-white/20 blur-2xl" />
