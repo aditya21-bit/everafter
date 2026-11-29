@@ -8,7 +8,7 @@ import mongoose from "mongoose";
 import path from "path";
 import { fileURLToPath } from "url";
 import { env } from "./env.js";
-import { limitHandler, originGuard } from "./middleware.js";
+import { bearerSession, limitHandler, originGuard } from "./middleware.js";
 import auth from "./auth.js";
 import cards from "./cards.js";
 import pub from "./public.js";
@@ -19,25 +19,40 @@ import { verifyPhotoStorage } from "./uploads.js";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express(), prod = env.NODE_ENV === "production";
 app.set("trust proxy", 1);                           // Render sits behind a proxy; needed for secure cookies and rate-limit IPs
-app.use(helmet());
+app.use(helmet({
+  contentSecurityPolicy: {
+    directives: {
+      ...helmet.contentSecurityPolicy.getDefaultDirectives(),
+      "img-src": ["'self'", "data:", "blob:", "https:"],
+      "style-src": ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
+      "font-src": ["'self'", "data:", "https://fonts.gstatic.com"],
+    },
+  },
+}));
 app.use(cors({
   origin: env.CLIENT_ORIGIN,
   credentials: true,
   methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
   allowedHeaders: ["Content-Type", "Authorization"],
+  maxAge: 86400,                                     // cache the preflight (the bearer token header triggers one)
 }));
 app.use(express.json({ limit: "100kb" }));
 app.use(rateLimit({ windowMs: 60_000, limit: 120, standardHeaders: true, handler: limitHandler }));
+const sessionStore = MongoStore.create({ mongoUrl: env.MONGODB_URI });
 app.use(session({
   name: "ea.sid", secret: env.SESSION_SECRET, resave: false, saveUninitialized: false,
-  store: MongoStore.create({ mongoUrl: env.MONGODB_URI }),
+  store: sessionStore,
   cookie: {
     httpOnly: true,
     secure: prod,
-    sameSite: "lax",
+    // The client and API are separate origins on Render (and *.onrender.com is a
+    // public suffix, so they are cross-site). Lax cookies are never sent on those
+    // fetch() calls, which made every request after sign-in look signed out.
+    sameSite: prod ? "none" as const : "lax" as const,
     maxAge: 14 * 864e5,
   },
 }));
+app.use(bearerSession);                              // fallback for browsers that block third-party cookies
 app.use(originGuard(env.CLIENT_ORIGIN));
 app.get("/api/health", (_q, res) => res.json({ ok: true }));
 app.use("/api/design", rateLimit({ windowMs: 60_000, limit: 60, handler: limitHandler }), design);

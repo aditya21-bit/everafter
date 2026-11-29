@@ -71,7 +71,8 @@ r.get("/:slug", wrap(async (req, res) => {
 r.post("/:slug/unlock", rateLimit({ windowMs: 10 * 60_000, limit: 10, standardHeaders: true, handler: limitHandler }), validate(unlockInput), wrap(async (req, res) => {
   const c: any = await load(req.params.slug); if (!live(c) || !c.privacy.passwordHash) return gone(res);
   if (!(await bcrypt.compare(req.body.password, c.privacy.passwordHash))) return res.status(401).json({ error: "That password isn’t right." });
-  req.session.unlocked = [...new Set([...(req.session.unlocked ?? []), c.slug])]; res.json({ ok: true });
+  req.session.unlocked = [...new Set([...(req.session.unlocked ?? []), c.slug])];
+  res.json({ ok: true, token: req.sessionID });     // lets a cross-site client keep the unlocked state
 }));
 
 r.get("/:slug/guestbook", wrap(async (req, res) => {
@@ -94,13 +95,13 @@ r.post("/:slug/guestbook", rateLimit({ windowMs: 10 * 60_000, limit: 8, keyGener
     cardId: c._id, visitorKey: visitorKey(req, c.slug), name: req.body.name || "Someone who loves you",
     message: req.body.message, emoji: req.body.emoji || "💌",
   });
-  res.status(201).json({ id: entry._id, name: entry.name, message: entry.message, emoji: entry.emoji, createdAt: entry.createdAt });
+  res.status(201).json({ id: entry._id, name: entry.name, message: entry.message, emoji: entry.emoji, createdAt: entry.createdAt, token: req.sessionID });
 }));
 
 const reactionLimiter = rateLimit({ windowMs: 60_000, limit: 60, keyGenerator: q => q.session.visitorId ?? q.ip ?? "x", handler: limitHandler });
 r.post("/:slug/reactions", reactionLimiter, validate(reactionInput), wrap(async (req, res) => {
   const c: any = await load(req.params.slug); if (!live(c)) return gone(res);
   if (!unlocked(req, c)) return res.status(401).json({ locked: true, error: "Password required." });
-  res.json(await toggleReaction(c._id, visitorKey(req, c.slug), req.body.kind));
+  res.json({ ...(await toggleReaction(c._id, visitorKey(req, c.slug), req.body.kind)), token: req.sessionID });
 }));
 export default r;

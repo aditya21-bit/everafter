@@ -7,6 +7,30 @@ declare module "express-session" { interface SessionData { userId?: string; unlo
 export const requireAuth = (req: Request, res: Response, next: NextFunction) =>
   req.session.userId ? next() : res.status(401).json({ error: "Please sign in." });
 
+/** The session id may travel in `Authorization: Bearer <id>` when the cookie cannot. */
+export const bearerToken = (req: Request) => {
+  const header = req.get("authorization") ?? "";
+  return header.toLowerCase().startsWith("bearer ") ? header.slice(7).trim() : "";
+};
+
+/**
+ * Browsers refuse to store/send a cross-site session cookie (e.g. a static client on
+ * one origin calling an API on another), and Safari/Firefox block third-party cookies
+ * outright. In that case the client sends the session id it received at sign-in in an
+ * Authorization header, and we load that session for the request. Same-origin requests
+ * keep using the cookie, so this never weakens the normal flow.
+ */
+export const bearerSession = (req: Request, _res: Response, next: NextFunction) => {
+  const sid = bearerToken(req);
+  if (!sid || req.session?.userId) return next();
+  req.sessionStore.get(sid, (err, data) => {
+    if (err || !data) return next();
+    req.sessionID = sid;
+    req.sessionStore.createSession(req, data); // gives the session the token's id, so changes are saved back to it
+    next();
+  });
+};
+
 /** JSON (not plain text) when a rate limit trips, so the client can show the message. */
 export const limitHandler = (_req: Request, res: Response) =>
   res.status(429).json({ error: "Too many attempts. Take a breath and try again shortly." });

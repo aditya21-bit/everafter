@@ -3,7 +3,7 @@ import bcrypt from "bcryptjs";
 import rateLimit from "express-rate-limit";
 import { User } from "./models.js";
 import { loginSchema, registerSchema } from "./schemas.js";
-import { limitHandler, requireAuth, validate, wrap } from "./middleware.js";
+import { bearerToken, limitHandler, requireAuth, validate, wrap } from "./middleware.js";
 const r = Router();
 const DUMMY = bcrypt.hashSync("not-a-real-password", 12); // equalizes timing when the email doesn't exist
 
@@ -40,15 +40,28 @@ r.post("/register", registerLimiter, validate(registerSchema), wrap(async (req, 
     throw e;
   }
   await signIn(req, String(u._id));
-  res.status(201).json({ id: u._id, name: u.name, email: u.email });
+  // The client stores this and sends it as `Authorization: Bearer` when a browser
+  // refuses to keep the cross-site session cookie.
+  res.status(201).json({ id: u._id, name: u.name, email: u.email, token: req.sessionID });
 }));
 r.post("/login", loginLimiter, validate(loginSchema), wrap(async (req, res) => {
   const u = await User.findOne({ email: req.body.email }).select("+passwordHash");
   const ok = await bcrypt.compare(req.body.password, u?.passwordHash ?? DUMMY);
   if (!u || !ok) return res.status(401).json({ error: "Email or password is incorrect." });
   await signIn(req, String(u._id));
-  res.json({ id: u._id, name: u.name, email: u.email });
+  res.json({ id: u._id, name: u.name, email: u.email, token: req.sessionID });
 }));
-r.post("/logout", (req, res) => req.session.destroy(() => res.clearCookie("ea.sid").json({ ok: true })));
-r.get("/me", requireAuth, wrap(async (req, res) => { const u = await User.findById(req.session.userId); u ? res.json({ id: u._id, name: u.name, email: u.email }) : res.status(401).json({ error: "Please sign in." }); }));
+r.post("/logout", (req, res) => {
+  const token = bearerToken(req);
+  req.session.destroy(() => {
+    const clear = () => res.clearCookie("ea.sid").json({ ok: true });
+    // A bearer session may be different from the cookie session; remove both.
+    if (token && token !== req.sessionID) req.sessionStore.destroy(token, clear);
+    else clear();
+  });
+});
+r.get("/me", requireAuth, wrap(async (req, res) => {
+  const u = await User.findById(req.session.userId);
+  u ? res.json({ id: u._id, name: u.name, email: u.email, token: req.sessionID }) : res.status(401).json({ error: "Please sign in." });
+}));
 export default r;

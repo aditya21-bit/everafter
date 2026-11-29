@@ -159,9 +159,20 @@ npm run build
 - Set `VITE_API_URL` to the Render API origin.
 - `vercel.json` already rewrites SPA routes to `index.html`.
 
-The API cookie uses `Secure` + `SameSite=None` in production so the Vercel client
-can send session cookies cross-origin. Mutating requests are additionally checked
-against `CLIENT_ORIGIN`.
+The API cookie uses `Secure` + `SameSite=None` in production so the client can send
+session cookies cross-origin. Mutating requests are additionally checked against
+`CLIENT_ORIGIN`.
+
+Because browsers such as Safari and Firefox block third-party cookies outright,
+sign-in also works without the cookie: `POST /api/auth/login` and `/register` return
+the session id as `token`, the client stores it in `localStorage` and sends it as
+`Authorization: Bearer <token>`, and the server loads that session for the request.
+This keeps the dashboard, uploads, password unlocks and guestbook all working when
+the client and API are on different origins.
+
+For the simplest, most robust deployment you can also let the API serve the built
+client (it already does at `everafter-server/client`), so everything is same-origin
+and no cross-site cookies or tokens are involved at all.
 
 ---
 
