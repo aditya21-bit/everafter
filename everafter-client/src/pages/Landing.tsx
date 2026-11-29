@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import {
   ArrowRight, Camera, Gift, Heart, ImageIcon, LockKeyhole, Mail, MessageSquareHeart,
@@ -21,8 +22,55 @@ const STEPS = [
   { n: "03", title: "Send a little forever", text: "Publish, copy the secret link, and watch the guestbook fill up." },
 ];
 
+const HERO_SAMPLES = [
+  {
+    id: "birthday",
+    pill: "🎂 Birthday",
+    badge: "Birthday · 2026",
+    headline: <>Another year<br />of you.</>,
+    forName: "For Meera",
+    quote: "“The kitchen at midnight, two spoons, and the worst joke I've ever loved.”",
+    grad: "linear-gradient(135deg, #e8aab6, #c97f91 55%, #6f3d4c)",
+    accent: "#722F37",
+    paper: "#ffffff",
+    ink: "#43262d",
+    emoji: "💌",
+  },
+  {
+    id: "anniversary",
+    pill: "🌙 Midnight",
+    badge: "Anniversary · 3 yrs",
+    headline: <>Still my<br />favourite.</>,
+    forName: "For Aarav",
+    quote: "“Three years, four apartments, and I still save you the last bite.”",
+    grad: "linear-gradient(135deg, #27345a, #1d2645 55%, #11162b)",
+    accent: "#9aa9d6",
+    paper: "#192038",
+    ink: "#eef1ff",
+    emoji: "✨",
+  },
+  {
+    id: "golden",
+    pill: "🌅 Golden",
+    badge: "Just because",
+    headline: <>You make<br />days bright.</>,
+    forName: "For Nisha",
+    quote: "“Every road trip playlist still reminds me of that summer.”",
+    grad: "linear-gradient(135deg, #e5aa6b, #c07a3e 55%, #6e3d19)",
+    accent: "#b5692c",
+    paper: "#fffdf8",
+    ink: "#3a2718",
+    emoji: "🌻",
+  },
+] as const;
+
 export default function Landing() {
   const { user } = useAuth();
+  const [sampleIdx, setSampleIdx] = useState(0);
+  const [tapCount, setTapCount] = useState(6);
+  const [popKey, setPopKey] = useState(0);
+  const sample = HERO_SAMPLES[sampleIdx];
+  const isDark = sample.id === "anniversary";
   return (
     <div className="min-h-screen overflow-x-hidden bg-[#FFF9F5]">
       <header className="sticky top-0 z-40 border-b border-[#EADCCF]/60 bg-[#FFF9F5]/85 backdrop-blur-xl">
@@ -66,34 +114,63 @@ export default function Landing() {
             </div>
 
             <div className="relative mx-auto w-full max-w-[420px]">
-              <div className="absolute inset-x-6 top-8 h-[92%] rotate-[5deg] rounded-[30px] bg-[#f0d8db] shadow-2xl" />
-              <div className="absolute inset-x-3 top-4 h-[95%] -rotate-3 rounded-[30px] bg-[#f7e8df] shadow-xl" />
-              <div className="relative rotate-1 overflow-hidden rounded-[30px] border border-[#EADCCF] bg-white shadow-[0_40px_100px_-40px_rgba(67,38,45,.55)]">
-                <div className="relative h-[300px] overflow-hidden bg-gradient-to-br from-[#e8aab6] via-[#c97f91] to-[#6f3d4c]">
-                  <div className="absolute inset-0 opacity-30" style={{ backgroundImage: "radial-gradient(rgba(255,255,255,.65) 1px, transparent 1px)", backgroundSize: "20px 20px" }} />
-                  <div className="absolute -bottom-16 -left-10 h-44 w-44 rounded-full bg-white/20 blur-2xl" />
-                  <div className="absolute right-5 top-5 rounded-full border border-white/30 bg-white/15 px-3 py-1.5 text-[10px] uppercase tracking-[0.22em] text-white backdrop-blur">Birthday · 2026</div>
-                  <p className="absolute left-6 top-24 font-display text-4xl leading-[0.95] text-white sm:text-5xl">Another year<br />of you.</p>
-                  <div className="absolute bottom-4 left-6 right-6 flex items-end justify-between">
-                    <span className="text-xs uppercase tracking-[0.2em] text-white/75">For Meera</span>
-                    <span className="seal relative h-12 w-12 rotate-6" />
-                  </div>
-                </div>
-                <div className="space-y-3 p-5">
-                  <div className="flex gap-2.5">
-                    <div className="h-24 w-20 -rotate-3 overflow-hidden rounded-[5px] border-[5px] border-b-[14px] border-white bg-gradient-to-br from-[#f2d7c4] to-[#b98d76] shadow-lg" />
-                    <div className="h-24 flex-1 rotate-1 overflow-hidden rounded-[5px] border-[5px] border-b-[14px] border-white bg-gradient-to-br from-[#dfe8dc] to-[#7f9a80] shadow-lg" />
-                    <div className="h-24 w-16 -rotate-2 overflow-hidden rounded-[5px] border-[5px] border-b-[14px] border-white bg-gradient-to-br from-[#dedcf0] to-[#8d86b4] shadow-lg" />
-                  </div>
-                  <p className="font-display text-xl leading-snug text-[#43262d]/85">“The kitchen at midnight, two spoons, and the worst joke I've ever loved.”</p>
-                  <div className="flex items-center justify-between border-t border-[#EADCCF] pt-3">
-                    <span className="text-[10px] uppercase tracking-[0.2em] text-[#43262d]/45">Made with love, always</span>
-                    <span className="flex gap-1 text-sm">💗 😊 🥹</span>
-                  </div>
-                </div>
+              <div className="mb-4 flex flex-wrap justify-center gap-1.5 lg:justify-start" role="group" aria-label="Try card moods">
+                {HERO_SAMPLES.map((s, idx) => (
+                  <button
+                    key={s.id}
+                    type="button"
+                    onClick={() => setSampleIdx(idx)}
+                    aria-pressed={sampleIdx === idx}
+                    className={`chip !min-h-8 text-xs ${sampleIdx === idx ? "is-on" : ""}`}
+                  >
+                    {s.pill}
+                  </button>
+                ))}
               </div>
-              <span className="absolute -right-3 -top-6 grid h-16 w-16 rotate-6 place-items-center rounded-full border border-[#EADCCF] bg-white text-3xl shadow-xl float-slow" aria-hidden>💌</span>
-              <span className="absolute -bottom-5 -left-2 rounded-2xl border border-[#EADCCF] bg-white px-4 py-2.5 text-xs shadow-xl" aria-hidden><span className="font-semibold text-[#722F37]">6 notes</span> in the guestbook</span>
+              <div className="relative">
+                <div className="absolute inset-x-6 top-8 h-[92%] rotate-[5deg] rounded-[30px] bg-[#f0d8db] shadow-2xl transition-colors duration-500" />
+                <div className="absolute inset-x-3 top-4 h-[95%] -rotate-3 rounded-[30px] bg-[#f7e8df] shadow-xl transition-colors duration-500" />
+                <div className="relative rotate-1 overflow-hidden rounded-[30px] border border-[#EADCCF] shadow-[0_40px_100px_-40px_rgba(67,38,45,.55)] transition-colors duration-500" style={{ background: sample.paper, color: sample.ink }}>
+                  <div className="relative h-[285px] overflow-hidden transition-all duration-500 sm:h-[300px]" style={{ background: sample.grad }}>
+                    <div className="absolute inset-0 opacity-30" style={{ backgroundImage: "radial-gradient(rgba(255,255,255,.65) 1px, transparent 1px)", backgroundSize: "20px 20px" }} />
+                    <div className="absolute -bottom-16 -left-10 h-44 w-44 rounded-full bg-white/20 blur-2xl" />
+                    <div className="absolute right-5 top-5 rounded-full border border-white/30 bg-white/15 px-3 py-1.5 text-[10px] uppercase tracking-[0.22em] text-white backdrop-blur">{sample.badge}</div>
+                    <p className="absolute left-6 top-20 font-display text-4xl leading-[0.95] text-white sm:top-24 sm:text-5xl">{sample.headline}</p>
+                    <div className="absolute bottom-4 left-6 right-6 flex items-end justify-between">
+                      <span className="text-xs uppercase tracking-[0.2em] text-white/75">{sample.forName}</span>
+                      <button
+                        type="button"
+                        onClick={() => { setTapCount((c) => c + 1); setPopKey((k) => k + 1); }}
+                        aria-label="Tap wax seal"
+                        className="seal seal-pulse relative h-12 w-12 rotate-6 cursor-pointer rounded-full transition-transform active:scale-90"
+                      >
+                        {popKey > 0 && <span key={popKey} className="reaction-burst text-xl" aria-hidden>💗</span>}
+                      </button>
+                    </div>
+                  </div>
+                  <div className="space-y-3 p-5">
+                    <div className="flex gap-2.5">
+                      <div className="h-24 w-20 -rotate-3 overflow-hidden rounded-[5px] border-[5px] border-b-[14px] border-white bg-gradient-to-br from-[#f2d7c4] to-[#b98d76] shadow-lg" />
+                      <div className="h-24 flex-1 rotate-1 overflow-hidden rounded-[5px] border-[5px] border-b-[14px] border-white bg-gradient-to-br from-[#dfe8dc] to-[#7f9a80] shadow-lg" />
+                      <div className="h-24 w-16 -rotate-2 overflow-hidden rounded-[5px] border-[5px] border-b-[14px] border-white bg-gradient-to-br from-[#dedcf0] to-[#8d86b4] shadow-lg" />
+                    </div>
+                    <p className="font-display text-xl leading-snug opacity-90">{sample.quote}</p>
+                    <div className="flex items-center justify-between border-t pt-3" style={{ borderColor: isDark ? "rgba(255,255,255,.12)" : "#EADCCF" }}>
+                      <span className="text-[10px] uppercase tracking-[0.2em] opacity-55">Made with love, always</span>
+                      <button
+                        type="button"
+                        onClick={() => { setTapCount((c) => c + 1); setPopKey((k) => k + 1); }}
+                        className="flex items-center gap-1 rounded-full px-2 py-0.5 text-sm transition hover:bg-black/5 active:scale-95"
+                        aria-label="React to sample card"
+                      >
+                        💗 😊 🥹
+                      </button>
+                    </div>
+                  </div>
+                </div>
+                <span className="float-slow absolute -right-3 -top-6 grid h-16 w-16 rotate-6 place-items-center rounded-full border border-[#EADCCF] bg-white text-3xl shadow-xl" aria-hidden>{sample.emoji}</span>
+                <span className="absolute -bottom-5 -left-2 rounded-2xl border border-[#EADCCF] bg-white px-4 py-2.5 text-xs text-[#43262d] shadow-xl" aria-hidden><span className="font-semibold text-[#722F37]">{tapCount} notes</span> & reactions</span>
+              </div>
             </div>
           </div>
         </section>

@@ -90,8 +90,20 @@ export default function CardView({ card, startOpen = false, preview = false, gue
   const [opened, setOpened] = useState(startOpen || reveal === "none");
   const [soundOn, setSoundOn] = useState(false);
   const [lightbox, setLightbox] = useState<number | null>(null);
+  const [scrollPct, setScrollPct] = useState(0);
   const track = card.music?.trackId && card.music.trackId !== "none" && audioTrackIds.includes(card.music.trackId) ? card.music.trackId : undefined;
   const volume = card.music?.volume ?? 0.5;
+
+  useEffect(() => {
+    if (preview || !opened) return;
+    const onScroll = () => {
+      const h = document.documentElement.scrollHeight - window.innerHeight;
+      setScrollPct(h > 0 ? Math.min(100, Math.max(0, (window.scrollY / h) * 100)) : 0);
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    onScroll();
+    return () => window.removeEventListener("scroll", onScroll);
+  }, [preview, opened]);
 
   const photos = useMemo(() => card.photos.map((p) => ({ ...p, id: photoId(p) })), [card.photos]);
   const cover = photos.find((p) => p.id === card.coverPhotoId) ?? photos[0] ?? null;
@@ -133,6 +145,7 @@ export default function CardView({ card, startOpen = false, preview = false, gue
 
   return (
     <div style={rootStyle} className={`${paperClass} layout-${layout} relative ${preview ? "min-h-full" : "min-h-screen"} overflow-x-hidden ${design.animation === "off" ? "ea-still" : ""}`}>
+      {!preview && <div className="pointer-events-none fixed left-0 top-0 z-50 h-[3px] transition-[width] duration-150" style={{ width: `${scrollPct}%`, background: t.accent }} aria-hidden />}
       <a href="#ea-content" className="skip-link">Skip to the card</a>
       {design.animation !== "off" && (design.petals || design.confetti) && <Drift design={design} theme={t} />}
 
@@ -245,11 +258,11 @@ function Opening({ card, theme: t, cover, reveal, onOpen }: {
         {reveal === "petals" && <Petals color={t.accent} />}
         <p className="eyebrow opacity-70">{card.occasionMeta ? `${card.occasionMeta.emoji} ${card.occasionMeta.label}` : "A little celebration"}</p>
         <div className="relative mx-auto my-8 w-[260px] max-w-full">
-          <div className="relative mx-auto aspect-[4/3] rounded-[10px] border shadow-2xl" style={{ background: t.dark ? "#222a42" : "#fffdf7", borderColor: `${t.ink}18` }}>
+          <button type="button" onClick={start} disabled={leaving} aria-label="Tap envelope to open your card" className="group relative mx-auto block aspect-[4/3] w-full cursor-pointer rounded-[10px] border shadow-2xl transition-transform duration-300 hover:-translate-y-1 active:scale-[0.98]" style={{ background: t.dark ? "#222a42" : "#fffdf7", borderColor: `${t.ink}18` }}>
             <div className="envelope-flap absolute inset-x-0 top-0 h-2/3" style={{ background: `linear-gradient(180deg, ${t.accent}22, ${t.accent}05)`, borderBottom: `1px solid ${t.ink}12` }} />
-            <div className="seal absolute left-1/2 top-[55%] h-14 w-14 -translate-x-1/2 -translate-y-1/2" />
-          </div>
-          <span className="absolute -right-4 -top-5 text-4xl float-slow" aria-hidden>{stickerOf(card.greeting?.sticker) || (card.occasionMeta?.emoji ?? "💌")}</span>
+            <div className="seal seal-pulse absolute left-1/2 top-[55%] h-14 w-14 -translate-x-1/2 -translate-y-1/2 transition-transform group-hover:scale-105" />
+          </button>
+          <span className="float-slow pointer-events-none absolute -right-4 -top-5 text-4xl" aria-hidden>{stickerOf(card.greeting?.sticker) || (card.occasionMeta?.emoji ?? "💌")}</span>
         </div>
         <h1 className="mt-3 text-4xl leading-tight sm:text-5xl">{card.title || greetingFor(card.occasion, card.recipientName)}</h1>
         <p className="mx-auto mt-3 max-w-sm text-base opacity-70">A card for {card.recipientName}, made with love by {card.creatorName}.</p>
@@ -562,6 +575,7 @@ function Finale({ theme: t, startDate, closing, reactions, onReact, guestbook, c
 }
 
 function ReactionBar({ state, onReact, theme: t }: { state: ReactionState; onReact?: (kind: ReactionKind) => void; theme: ThemeOption }) {
+  const [burst, setBurst] = useState<{ kind: ReactionKind; key: number } | null>(null);
   return (
     <div className="mt-12">
       <p className="mb-4 text-xs uppercase tracking-[0.24em] opacity-50">Send a little love back</p>
@@ -569,11 +583,19 @@ function ReactionBar({ state, onReact, theme: t }: { state: ReactionState; onRea
         {REACTIONS.map(({ kind, emoji, label }) => {
           const mine = state.mine === kind;
           const count = state.counts?.[kind] ?? 0;
+          const popping = burst?.kind === kind;
           return (
-            <button key={kind} type="button" disabled={!onReact} onClick={() => onReact?.(kind)} aria-pressed={mine} aria-label={`${label}${count ? `, ${count}` : ""}`}
-              className="inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-sm transition duration-200 enabled:hover:-translate-y-0.5 disabled:cursor-default"
+            <button key={kind} type="button" disabled={!onReact} onClick={() => { setBurst({ kind, key: Date.now() }); onReact?.(kind); }} aria-pressed={mine} aria-label={`${label}${count ? `, ${count}` : ""}`}
+              className="relative inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-sm transition duration-200 enabled:hover:-translate-y-0.5 enabled:active:scale-90 disabled:cursor-default"
               style={{ borderColor: mine ? t.accent : `${t.ink}18`, background: mine ? `${t.accent}18` : "transparent", color: t.ink }}>
               <span className="text-lg leading-none">{emoji}</span><span className="tabular-nums opacity-75">{count}</span>
+              {popping && (
+                <>
+                  <span key={`${burst.key}-1`} className="reaction-burst text-base" style={{ ["--bx" as string]: "-14px" }} aria-hidden>{emoji}</span>
+                  <span key={`${burst.key}-2`} className="reaction-burst text-lg" style={{ ["--bx" as string]: "0px", animationDelay: "60ms" }} aria-hidden>{emoji}</span>
+                  <span key={`${burst.key}-3`} className="reaction-burst text-base" style={{ ["--bx" as string]: "14px", animationDelay: "120ms" }} aria-hidden>{emoji}</span>
+                </>
+              )}
             </button>
           );
         })}
@@ -589,6 +611,7 @@ function GuestbookSection({ state, theme: t }: { state: GuestbookViewState; them
   const [message, setMessage] = useState("");
   const [emoji, setEmoji] = useState("💌");
   const [sending, setSending] = useState(false);
+  const [signed, setSigned] = useState(false);
   const [error, setError] = useState("");
   const id = useId();
 
@@ -598,7 +621,7 @@ function GuestbookSection({ state, theme: t }: { state: GuestbookViewState; them
     setSending(true); setError("");
     try {
       await state.onPost({ name: name.trim(), message: message.trim(), emoji });
-      setMessage(""); setName("");
+      setMessage(""); setName(""); setSigned(true);
     } catch (x: any) { setError(x?.message ?? "Your message could not be posted."); }
     finally { setSending(false); }
   };
@@ -625,6 +648,12 @@ function GuestbookSection({ state, theme: t }: { state: GuestbookViewState; them
               <button className="btn" disabled={sending || !message.trim()} style={{ background: t.accent, color: t.dark ? "#141a2e" : "#fff" }}><Send size={16} /> {sending ? "Sending…" : "Sign the guestbook"}</button>
             </div>
             {(error || state.error) && <p className="err" role="alert">{error || state.error}</p>}
+            {signed && (
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 text-xs fade-up" style={{ borderColor: `${t.accent}44`, background: `${t.accent}12` }}>
+                <span>Your note is in the book! Want to make a card for someone you love?</span>
+                <a href="/register" className="font-semibold underline underline-offset-2" style={{ color: t.accent }}>Create one free →</a>
+              </div>
+            )}
           </form>
         )}
 

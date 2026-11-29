@@ -120,6 +120,22 @@ textarea.field { @apply leading-7; }
 @keyframes petals-away { to { opacity: 0; transform: scale(1.08); visibility: hidden } }
 
 .scroll-x { scrollbar-width: thin; scrollbar-color: rgba(67,38,45,.2) transparent; }
+
+@keyframes ea-float-burst {
+  0% { opacity: 1; transform: translate(-50%, 0) scale(0.7); }
+  50% { opacity: 1; transform: translate(calc(-50% + var(--bx, 0px)), -28px) scale(1.25); }
+  100% { opacity: 0; transform: translate(calc(-50% + var(--bx, 0px)), -54px) scale(0.95); }
+}
+.reaction-burst {
+  position: absolute; left: 50%; top: -4px; pointer-events: none;
+  animation: ea-float-burst 850ms cubic-bezier(.2,.7,.2,1) forwards;
+}
+
+@keyframes ea-seal-glow {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(185,95,115,.45); }
+  50% { box-shadow: 0 0 0 12px rgba(185,95,115,0); }
+}
+.seal-pulse { animation: ea-seal-glow 2.4s ease-in-out infinite; }
 .scroll-x::-webkit-scrollbar { height: 8px; }
 .scroll-x::-webkit-scrollbar-thumb { background: rgba(67,38,45,.18); border-radius: 999px; }
 

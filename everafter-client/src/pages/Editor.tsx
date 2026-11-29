@@ -89,6 +89,12 @@ const SECTIONS = [
 
 const DEFAULT_SECTIONS = ["greeting", "gallery", "timeline", "letter", "final"];
 const GIFT_EMOJI = ["🎁", "🎂", "💐", "🎟️", "🍾", "🧸", "💍", "🌹", "☕", "🕯️", "🎶", "✈️"];
+const VIBE_BUNDLES = [
+  { id: "blush-keepsake", emoji: "🌸", name: "Blush Keepsake", note: "Pink, envelope, floating petals", theme: "romantic-pink", layout: "editorial", galleryStyle: "masonry", decorPaper: "watercolor", decorTape: "washi-pink", reveal: "envelope" as const, petals: true, confetti: false },
+  { id: "midnight-letter", emoji: "🌙", name: "Midnight Letter", note: "Starlight, storybook, soft curtain", theme: "midnight-blue", layout: "storybook", galleryStyle: "carousel", decorPaper: "rice", decorTape: "washi-gold", reveal: "curtain" as const, petals: false, confetti: false },
+  { id: "golden-party", emoji: "🎉", name: "Golden Celebration", note: "Warm gold, confetti, scrapbook", theme: "golden-hour", layout: "collage", galleryStyle: "scrapbook", decorPaper: "linen", decorTape: "washi-gold", reveal: "petals" as const, petals: true, confetti: true },
+  { id: "quiet-minimal", emoji: "🕊️", name: "Quiet Minimal", note: "Ivory, clean grid, calm", theme: "ivory-classic", layout: "minimal", galleryStyle: "grid", decorPaper: "none", decorTape: "none", reveal: "envelope" as const, petals: false, confetti: false },
+];
 const opt = (s: string) => s || undefined;
 const MAX_PHOTO_BYTES = 8 * 1024 * 1024;
 const PHOTO_TYPE = /^image\/(jpeg|jpg|pjpeg|png|webp)$/i;
@@ -372,6 +378,18 @@ export default function Editor() {
 
   const E = ({ k }: { k: keyof F }) => errors[k] ? <p className="err" role="alert">{String(errors[k]?.message ?? "Please check this field.")}</p> : null;
   const activeTab = TABS.find((t) => t.id === tab)!;
+  const readySteps = [Boolean(v.recipientName?.trim()), (card?.photos.length ?? 0) > 0, Boolean(v.letterBody?.trim())].filter(Boolean).length;
+  const applyVibe = (b: typeof VIBE_BUNDLES[number]) => {
+    setValue("theme", b.theme, { shouldDirty: true });
+    setValue("layout", b.layout, { shouldDirty: true });
+    setValue("galleryStyle", b.galleryStyle, { shouldDirty: true });
+    setValue("decorPaper", b.decorPaper, { shouldDirty: true });
+    setValue("decorTape", b.decorTape, { shouldDirty: true });
+    setValue("reveal", b.reveal, { shouldDirty: true });
+    setValue("petals", b.petals, { shouldDirty: true });
+    setValue("confetti", b.confetti, { shouldDirty: true });
+    toast(`Applied “${b.name}” vibe`);
+  };
 
   return (
     <div className="min-h-screen bg-[#FFF9F5]">
@@ -380,7 +398,7 @@ export default function Editor() {
           <button type="button" onClick={() => nav("/dashboard")} className="btn btn-alt btn-sm" aria-label="Back to dashboard"><ArrowLeft size={16} /> <span className="hidden sm:inline">Dashboard</span></button>
           <div className="min-w-0 flex-1">
             <p className="truncate font-display text-xl leading-tight sm:text-2xl">{card ? (v.title || `For ${v.recipientName || "someone lovely"}`) : "A new card"}</p>
-            <p className="flex items-center gap-2 text-xs opacity-55">{card ? <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-semibold uppercase tracking-wide ${card.status === "published" ? "bg-green-100 text-green-800" : "bg-[#EADCCF]/70 text-[#722F37]"}`}>{card.status === "published" ? <Eye size={10} /> : null}{card.status}</span> : "Not saved yet"} {isDirty && <span className="text-[#b96a4b]">· unsaved</span>}</p>
+            <p className="flex items-center gap-2 text-xs opacity-55">{card ? <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-semibold uppercase tracking-wide ${card.status === "published" ? "bg-green-100 text-green-800" : "bg-[#EADCCF]/70 text-[#722F37]"}`}>{card.status === "published" ? <Eye size={10} /> : null}{card.status}</span> : "Not saved yet"} {card && <span className="hidden sm:inline">· {readySteps}/3 ready</span>} {isDirty && <span className="text-[#b96a4b]">· unsaved</span>}</p>
           </div>
           <button type="button" className="btn btn-sm sm:min-h-12 sm:px-6 sm:text-base" disabled={isSubmitting} onClick={() => save()}>{isSubmitting ? <Loader2 size={17} className="animate-spin" /> : <Save size={17} />}{card ? "Save" : "Save draft"}</button>
         </div>
@@ -509,6 +527,19 @@ export default function Editor() {
           {tab === "Design" && (
             <section className="space-y-9">
               <div><h2 className="text-3xl">The look</h2><p className="mt-1 text-sm opacity-65">Everything updates in the live preview beside you.</p></div>
+
+              <div>
+                <p className="lbl mt-0">One-tap vibes</p>
+                <div className="grid grid-cols-2 gap-2">
+                  {VIBE_BUNDLES.map((b) => (
+                    <button key={b.id} type="button" onClick={() => applyVibe(b)} className="rounded-xl border border-[#EADCCF] bg-[#FFFDF8] p-3 text-left transition hover:-translate-y-0.5 hover:border-[#722F37]/40 active:scale-[0.98]">
+                      <span className="text-lg">{b.emoji}</span>
+                      <span className="mt-1 block text-sm font-semibold text-[#722F37]">{b.name}</span>
+                      <span className="block text-xs opacity-55">{b.note}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
 
               <div>
                 <p className="lbl">Theme</p>
