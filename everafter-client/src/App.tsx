@@ -6,8 +6,10 @@ import Toaster from "./components/Toaster";
 import Auth from "./pages/Auth";
 import Dashboard from "./pages/Dashboard";
 import Editor from "./pages/Editor";
+import ForgotPassword from "./pages/ForgotPassword";
 import Landing from "./pages/Landing";
 import Public from "./pages/Public";
+import VerifyEmail from "./pages/VerifyEmail";
 
 function ScrollToTop() {
   const { pathname, hash } = useLocation();
@@ -51,6 +53,8 @@ export default function App() {
         <Route path="/" element={<Landing />} />
         <Route path="/login" element={<Auth mode="login" />} />
         <Route path="/register" element={<Auth mode="register" />} />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
+        <Route path="/verify-email" element={<VerifyEmail />} />
         <Route path="/dashboard" element={<Private><Dashboard /></Private>} />
         <Route path="/cards/new" element={<Private><Editor /></Private>} />
         <Route path="/cards/:id/edit" element={<Private><Editor /></Private>} />

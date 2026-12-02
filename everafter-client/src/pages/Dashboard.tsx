@@ -80,6 +80,12 @@ export default function Dashboard() {
       </header>
 
       <main className="mx-auto max-w-6xl px-5 py-9">
+        {user && user.emailVerified === false && (
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950">
+            <span>Please verify your email address (<span className="font-semibold">{user.email}</span>) to secure your account.</span>
+            <Link to="/verify-email" className="btn btn-alt btn-sm !bg-white">Verify email</Link>
+          </div>
+        )}
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <p className="eyebrow text-[#b96a4b]">Your collection</p>

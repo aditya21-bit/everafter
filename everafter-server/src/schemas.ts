@@ -3,6 +3,14 @@ const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional();
 const email = z.string().trim().toLowerCase().email().max(254);
 export const registerSchema = z.object({ name: z.string().trim().min(1).max(80), email, password: z.string().min(10).max(128) });
 export const loginSchema = z.object({ email, password: z.string().min(1).max(128) });
+export const googleSchema = z.object({ credential: z.string().min(10).max(4096) });
+export const verifyCodeSchema = z.object({ code: z.string().trim().regex(/^\d{6}$/, "Enter the 6-digit code.") });
+export const forgotSchema = z.object({ email });
+export const resetSchema = z.object({
+  email,
+  code: z.string().trim().regex(/^\d{6}$/, "Enter the 6-digit code."),
+  password: z.string().min(10).max(128),
+});
 const objectId = z.string().regex(/^[a-f\d]{24}$/i);
 const look = z.enum(["original", "golden", "warm", "soft", "film", "bw", "sepia", "dreamy", "vintage"]);
 const frame = z.enum(["none", "polaroid", "postcard", "taped", "rounded", "filmstrip"]);

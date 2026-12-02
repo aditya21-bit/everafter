@@ -3,7 +3,14 @@ import { Schema, model, Types } from "mongoose";
 const userSchema = new Schema({
   name: { type: String, required: true, trim: true, maxlength: 80 },
   email: { type: String, required: true, unique: true, lowercase: true, trim: true },
-  passwordHash: { type: String, required: true, select: false },
+  passwordHash: { type: String, select: false },
+  googleId: { type: String, sparse: true, unique: true },
+  avatarUrl: { type: String, default: "" },
+  emailVerified: { type: Boolean, default: false },
+  verifyCodeHash: { type: String, select: false },
+  verifyExpiresAt: { type: Date, select: false },
+  resetCodeHash: { type: String, select: false },
+  resetExpiresAt: { type: Date, select: false },
 }, { timestamps: true });
 export const User = model("User", userSchema);
 

@@ -1,10 +1,11 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { Link, useNavigate } from "react-router-dom";
 import { ArrowLeft, Eye, EyeOff, Flower2, Loader2, LockKeyhole, Mail, UserRound } from "lucide-react";
 import { useAuth } from "../auth";
+import { toast } from "../components/Toaster";
 
 const schema = z.object({
   name: z.string().trim().max(80, "Keep your name under 80 characters.").optional(),
@@ -15,21 +16,78 @@ const schema = z.object({
 type F = z.infer<typeof schema>;
 
 export default function Auth({ mode }: { mode: "login" | "register" }) {
-  const { user, loading, login, register: reg } = useAuth();
+  const { user, loading, config, login, register: reg, loginWithGoogle } = useAuth();
   const nav = useNavigate();
   const [err, setErr] = useState("");
   const [showPw, setShowPw] = useState(false);
+  const [googleBusy, setGoogleBusy] = useState(false);
+  const googleBtnRef = useRef<HTMLDivElement>(null);
   const { register, handleSubmit, setError, formState: { errors, isSubmitting } } = useForm<F>({ resolver: zodResolver(schema) });
 
   useEffect(() => { if (!loading && user) nav("/dashboard", { replace: true }); }, [user, loading, nav]);
+
+  useEffect(() => {
+    const clientId = config.googleClientId;
+    if (!clientId || !googleBtnRef.current) return;
+    let cancelled = false;
+    const renderBtn = () => {
+      const g = (window as any).google?.accounts?.id;
+      if (cancelled || !g || !googleBtnRef.current) return;
+      g.initialize({
+        client_id: clientId,
+        callback: async (resp: { credential?: string }) => {
+          if (!resp?.credential) return;
+          setGoogleBusy(true);
+          setErr("");
+          try {
+            await loginWithGoogle(resp.credential);
+            toast("Signed in with Google");
+            nav("/dashboard", { replace: true });
+          } catch (x: any) {
+            setErr(x?.message ?? "Google Sign-In failed.");
+          } finally {
+            setGoogleBusy(false);
+          }
+        },
+      });
+      googleBtnRef.current.innerHTML = "";
+      g.renderButton(googleBtnRef.current, {
+        theme: "outline",
+        size: "large",
+        shape: "pill",
+        text: mode === "register" ? "signup_with" : "continue_with",
+        width: Math.min(380, googleBtnRef.current.offsetWidth || 360),
+      });
+    };
+    if ((window as any).google?.accounts?.id) {
+      renderBtn();
+    } else {
+      const existing = document.querySelector('script[src="https://accounts.google.com/gsi/client"]') as HTMLScriptElement | null;
+      if (existing) {
+        existing.addEventListener("load", renderBtn, { once: true });
+      } else {
+        const s = document.createElement("script");
+        s.src = "https://accounts.google.com/gsi/client";
+        s.async = true;
+        s.defer = true;
+        s.onload = renderBtn;
+        document.head.appendChild(s);
+      }
+    }
+    return () => { cancelled = true; };
+  }, [config.googleClientId, loginWithGoogle, mode, nav]);
 
   const submit = async (v: F) => {
     if (mode === "register" && !v.name) return setError("name", { message: "Tell us your name." });
     setErr("");
     try {
-      if (mode === "login") await login(v.email, v.password);
-      else await reg(v.name!, v.email, v.password);
-      nav("/dashboard");
+      if (mode === "login") {
+        await login(v.email, v.password);
+        nav("/dashboard");
+      } else {
+        const u = await reg(v.name!, v.email, v.password);
+        nav(u.emailVerified === false ? "/verify-email" : "/dashboard");
+      }
     } catch (e: any) {
       // The server returns per-field `issues` for 400s; show them on the inputs
       // instead of the unhelpful "Invalid input." banner.
@@ -66,7 +124,18 @@ export default function Auth({ mode }: { mode: "login" | "register" }) {
           <h1 className="mt-2 text-5xl leading-none text-[#722F37]">{mode === "login" ? "Sign in" : "Create your account"}</h1>
           <p className="mt-3 text-sm leading-6 opacity-65">{mode === "login" ? "Your cards, your people, all still here." : "Ten minutes from now, you could have something wonderful to send."}</p>
 
-          <form onSubmit={handleSubmit(submit)} noValidate className="mt-8">
+          {config.googleClientId && (
+            <div className="mt-7">
+              <div ref={googleBtnRef} className={`flex min-h-[44px] justify-center ${googleBusy ? "pointer-events-none opacity-60" : ""}`} />
+              <div className="my-5 flex items-center gap-3 text-xs uppercase tracking-[0.2em] opacity-40">
+                <span className="h-px flex-1 bg-[#292526]/20" />
+                <span>or with email</span>
+                <span className="h-px flex-1 bg-[#292526]/20" />
+              </div>
+            </div>
+          )}
+
+          <form onSubmit={handleSubmit(submit)} noValidate className={config.googleClientId ? "" : "mt-8"}>
             {mode === "register" && <>
               <label className="lbl mt-0" htmlFor="name">Your name</label>
               <div className="relative"><UserRound size={17} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 opacity-40" /><input id="name" className="field pl-10" autoComplete="name" placeholder="Ada Lovelace" {...register("name")} /></div>
@@ -75,7 +144,10 @@ export default function Auth({ mode }: { mode: "login" | "register" }) {
             <label className="lbl" htmlFor="email">Email</label>
             <div className="relative"><Mail size={17} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 opacity-40" /><input id="email" type="email" className="field pl-10" autoComplete="email" placeholder="you@example.com" {...register("email")} /></div>
             {errors.email && <p className="err" role="alert">{errors.email.message}</p>}
-            <label className="lbl" htmlFor="password">Password</label>
+            <div className="mt-5 mb-1.5 flex items-baseline justify-between">
+              <label className="lbl m-0" htmlFor="password">Password</label>
+              {mode === "login" && <Link to="/forgot-password" className="text-xs font-semibold text-[#722F37] hover:underline">Forgot password?</Link>}
+            </div>
             <div className="relative">
               <LockKeyhole size={17} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 opacity-40" />
               <input id="password" type={showPw ? "text" : "password"} className="field pl-10 pr-12" autoComplete={mode === "login" ? "current-password" : "new-password"} placeholder={mode === "register" ? "At least 10 characters" : "Your password"} {...register("password")} />
